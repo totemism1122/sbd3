@@ -2695,7 +2695,8 @@ document.addEventListener("keydown", function(e){
   if(e.key !== "Escape") return;
   if(el("modalWrap")) closeModal(); else if(openWarnKey) closeWarnPop();
 });
-document.addEventListener("click", function(e){
+/* click이 아니라 누르기 시작으로 닫음 — iPhone Safari는 버튼이 아닌 곳을 누르면 click을 보내지 않음 */
+document.addEventListener("pointerdown", function(e){
   if(openWarnKey && !(e.target.closest && e.target.closest("[data-warn]"))) closeWarnPop();
 });
 window.addEventListener("resize", function(){ if(openWarnKey) placeWarnPop(); });

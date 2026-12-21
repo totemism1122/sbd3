@@ -665,6 +665,14 @@ def test_warn_popover_fits_phone(app):
         check(box["x"] >= 0 and box["x"] + box["width"] <= 390, f"'{k}' 말풍선이 화면 밖으로 나감: {box}")
         b.click(); p.wait_for_timeout(40)
 
+def test_warn_popover_closes_on_touch_outside(app):
+    # iPhone Safari는 버튼이 아닌 곳을 눌러도 click을 보내지 않음 → 누르기 시작(pointerdown)만으로 닫혀야 함
+    p = app.open("2026-10-07", warn_state()); app.tab("week")
+    p.click("[data-warn='bench']"); p.wait_for_timeout(60)
+    p.dispatch_event("#p-week .meter .track >> nth=0", "pointerdown", {"bubbles": True})
+    p.wait_for_timeout(60)
+    check(not p.locator("#warnPop").is_visible(), "click 없이 바깥을 누르면 말풍선이 닫히지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
