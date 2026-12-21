@@ -211,6 +211,70 @@ def test_acc_new_name_matches_default_spelling(app):
     check(p.locator(f"[data-acc='{j}'][data-f='name']").input_value() == "사이드 레터럴 레이즈", "기본 목록 표기로 맞춰지지 않음")
     check(p.locator(f"[data-acc='{j}'][data-f='group']").input_value() == "shoulder", "부위가 자동 지정되지 않음")
 
+# ───────────────────────── v14 ─────────────────────────
+def test_cycle_reset(app):
+    p = app.open("2026-10-14", state(anchor="2026-09-28", cycle=4))
+    app.tab("week")
+    p.click("#cycleReset"); p.wait_for_timeout(60)
+    check(p.locator("#cycleConfirm").is_visible(), "사이클 초기화가 확인 없이 실행됨")
+    p.click("#cycleNo"); p.wait_for_timeout(60)
+    check(app.stored()["config"]["cycle"] == 4, "취소했는데 사이클이 바뀜")
+    p.click("#cycleReset"); p.click("#cycleYes"); p.wait_for_timeout(80)
+    c = app.stored()["config"]
+    check(c["cycle"] == 1 and c["deloadAnchor"] == "2026-10-12" and c["deloadWeek"] is None, f"1사이클 1주차로 돌아가지 않음: {c}")
+    check("1사이클 · 1주차" in app.week_text(), "주간 탭 표시가 1사이클 1주차가 아님")
+
+def test_back_shoulder_sets_target(app):
+    acc = [{"name": "바벨 로우", "group": "back", "sets": [{"w": 60, "r": 10}] * 3}]
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-06", {"bench": lift(85, 3, 2)}, acc)]))
+    t = app.week_text()
+    check("이번 주 3세트 · 1일 / 권장 주 6세트" in t, f"등 표시 문구가 다름: {t}")
+    check("이틀에 나눠" not in t and "1–2회" not in t, "빼기로 한 문구가 남아 있음")
+    w = p.locator("#p-week .meter", has_text="이번 주 3세트").locator(".fill").evaluate("e=>e.style.width")
+    check(w == "50%", f"등 막대가 세트 기준(3/6)으로 차지 않음: {w}")
+    check(p.locator("[data-warn='back']").count() == 0, "등을 1일 했는데 주의 표시가 뜸")
+
+def pr_hist():
+    return [sess("h1", "2026-09-28", {"squat": lift(120, 3, 1)}), sess("h2", "2026-10-03", {"squat": lift(120, 3, 2)})]  # 최고 140 (10/3)
+
+def test_pr_popup_shows_for_new_best(app):
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 4); app.save()
+    card = p.locator("#prCard")
+    check(card.is_visible(), "최고 기록을 넘었는데 팝업이 뜨지 않음")
+    t = card.inner_text()
+    check("스쿼트, 한단계 위로!" in t and "지난 최고 140 kg (10/3)보다" in t, f"팝업 문구가 다름: {t}")
+    check("오늘 탑세트" not in t and "추정 1RM ·" not in t, "빼기로 한 작은 글씨가 남아 있음")
+    p.click("#prOk"); p.wait_for_timeout(400)
+    check(p.locator("#prCard").count() == 0 and p.locator("#sumCard").is_visible(), "확인 후 요약 카드로 돌아가지 않음")
+
+def test_pr_popup_conditions(app):
+    # 최고 기록을 못 넘음
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 1); app.save()
+    check(p.locator("#prCard").count() == 0, "최고 기록을 못 넘었는데 팝업이 뜸")
+    # 반복+여유가 8을 넘으면 추정치가 부정확하므로 띄우지 않음
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength")
+    p.fill('[data-log="squat"][data-f="reps"]', "7"); p.select_option('[data-log="squat"][data-f="rir"]', "2")
+    p.click('[data-apply="squat"]'); p.wait_for_timeout(60); app.save()
+    check(p.locator("#prCard").count() == 0, "반복+여유가 8을 넘는데 팝업이 뜸")
+    # 첫 기록은 비교 대상이 없으므로 띄우지 않음
+    p = app.open("2026-10-07", state())
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 5); app.save()
+    check(p.locator("#prCard").count() == 0, "첫 기록인데 팝업이 뜸")
+
+def test_pr_popup_two_lifts_in_turn(app):
+    hist = pr_hist() + [sess("h3", "2026-10-04", {"bench": lift(80, 3, 2)})]
+    p = app.open("2026-10-07", state(sessions=hist))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.pick("bench", "strength")
+    app.focus("squat"); app.log_top("squat", 4); app.focus("bench"); app.log_top("bench", 4); app.save()
+    check("스쿼트, 한단계 위로!" in p.inner_text("#prCard"), "첫 팝업이 스쿼트가 아님")
+    p.click("#prOk"); p.wait_for_timeout(400)
+    check("벤치프레스, 한단계 위로!" in p.inner_text("#prCard"), "두 번째 팝업이 벤치프레스가 아님")
+    p.click("#prOk"); p.wait_for_timeout(400)
+    check(p.locator("#prCard").count() == 0, "팝업이 끝나지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
