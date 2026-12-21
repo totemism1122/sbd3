@@ -780,6 +780,13 @@ def test_total3_uses_best_e1rm(app):
     p = app.open("2026-10-07", state(sessions=[])); app.tab("log")
     check(p.locator(".total3 .sum b").inner_text() == "–", "기록이 없는데 3대 합에 숫자가 나옴")
 
+def test_total3_ignores_examples(app):
+    p = app.open("2026-10-07"); app.tab("log")       # 새 사용자(예시 6건)
+    check("예시 포함" in p.inner_text("#p-log"), "예시 기록이 없어 확인할 수 없음")
+    card = p.locator(".card", has=p.locator(".total3"))
+    ones = [t.replace("\n", " ") for t in card.locator(".one").all_inner_texts()]
+    check(card.locator(".sum b").inner_text() == "–" and ones == ["– 스쿼트", "– 벤치", "– 데드"], f"첫 저장 전 3대 합에 예시 값이 나옴: {card.inner_text()}")
+
 def test_spark_head_has_no_conflicting_count(app):
     # 추이 점이 2개 미만이어도 기록이 있으면 머리말에 '기록 0회'를 따로 적지 않음 (아래 목록의 '기록 n회'와 엇갈림)
     p = app.open("2026-10-08", trend_state()); app.tab("log")

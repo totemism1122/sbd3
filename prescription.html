@@ -910,7 +910,7 @@ function trendRec(l){
 }
 function trendPts(lift){
   return S.sessions.filter(function(s){ return s.lifts && trendRec(s.lifts[lift]); })
-    .map(function(s){ return {d:s.date, v:s.lifts[lift].e1rm, dl:!!s.deload}; });
+    .map(function(s){ return {d:s.date, v:s.lifts[lift].e1rm, dl:!!s.deload, ex:!!s.example}; });
 }
 function hasHighRepVolume(lift, from){
   return S.sessions.some(function(s){
@@ -2409,9 +2409,9 @@ function applySessionEdit(s, card){
 }
 
 function renderLog(){
-  /* 3대 합 — 종목별 최고 추정 1RM(같으면 나중 것)과 그 날짜. 기록이 없는 종목은 '–'로 두고 합에서 뺌 */
+  /* 3대 합 — 종목별 최고 추정 1RM(같으면 나중 것)과 그 날짜. 기록이 없는 종목은 '–'로 두고 합에서 뺌. 예시 기록은 세지 않음 */
   var bests = LIFT_ORDER.map(function(k){
-    return trendPts(k).reduce(function(a, p){ return !a || p.v >= a.v ? p : a; }, null);
+    return trendPts(k).reduce(function(a, p){ return !p.ex && (!a || p.v >= a.v) ? p : a; }, null);
   });
   var has = bests.filter(Boolean);
   var total = has.length ? Math.round(has.reduce(function(a, p){ return a + p.v; }, 0) * 10) / 10 : '–';
