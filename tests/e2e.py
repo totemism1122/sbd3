@@ -690,6 +690,41 @@ def test_shortfall_notice_does_not_ask_manual_rm_change(app):
     check("모자랐습니다" in t, f"전제: 부족 안내가 없음: {t[:300]}")
     check("설정에서 기준 1RM을 조정하세요" not in t, "부족 안내가 기준 1RM을 손으로 조정하라고 함")
 
+# ───────────────────────── v15 · 기록 탭 ─────────────────────────
+def trend_state():
+    vol = lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)                     # 8+3 > 8 → 추이에서 뺌 (e1 143.5)
+    light = {"weight": 85, "reps": 5, "rir": 4, "setsDone": 3, "heavySets": 0, "mode": "light", "pct": 60, "e1rm": None}
+    dvol = lift(120, 6, 3, mode="volume", pct=70)                                  # 데드는 볼륨만
+    return state(sessions=[sess("a", "2026-10-05", {"squat": lift(120, 3, 2)}),       # e1 140
+                           sess("b", "2026-10-06", {"squat": lift(122.5, 3, 2)}),     # e1 142.9
+                           sess("c", "2026-10-07", {"squat": vol, "deadlift": dvol}),
+                           sess("d", "2026-10-07", {"squat": light})])
+
+def test_trend_uses_low_rep_records_only(app):
+    p = app.open("2026-10-08", trend_state()); app.tab("log")
+    sq = json.loads(p.locator(".spark", has_text="스쿼트").first.get_attribute("data-pts"))
+    check([x["v"] for x in sq] == [140, 142.9], f"추이에 볼륨·경량 기록이 섞임: {sq}")
+    v = p.inner_text("#e1Verdict")
+    check("스쿼트 +2.9kg" in v and "데드 볼륨만" in v and "벤치 기록 없음" in v, f"판정 문구가 다름: {v}")
+    check("볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)" in p.locator(".spark", has_text="데드리프트").inner_text(), "볼륨만 있는 종목 안내가 없음")
+    check("볼륨 기록은" not in p.locator(".spark", has_text="벤치프레스").inner_text(), "기록이 없는 종목에 볼륨 안내가 붙음")
+    check("볼륨은 반복+여유 8 이하만" in p.locator(".card", has_text="추정 1RM 추이").locator(".legend").inner_text(), "범례에 규칙이 없음")
+
+def test_trend_keeps_strength_overshoot(app):
+    # 근력 모드는 반복+여유가 8을 넘어도 추이에 넣음 (110×7 @3 → e1 146.7)
+    ss = [sess("a", "2026-10-05", {"squat": lift(120, 3, 2)}), sess("b", "2026-10-06", {"squat": lift(110, 7, 3)})]
+    p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
+    sq = json.loads(p.locator(".spark", has_text="스쿼트").first.get_attribute("data-pts"))
+    check([x["v"] for x in sq] == [140, 146.7], f"근력 기록이 반복+여유 때문에 빠짐: {sq}")
+
+def test_stall_ignores_high_rep_best(app):
+    vol = lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)                     # 오래전 볼륨 e1 143.5
+    ss = [sess("v", "2026-09-01", {"squat": vol})] + [
+          sess(f"s{i}", d, {"squat": lift(w, 3, 2)}) for i, (d, w) in enumerate(
+              [("2026-09-08", 117.5), ("2026-09-15", 118.5), ("2026-09-22", 120), ("2026-09-29", 121)])]
+    p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
+    check("넘지 못했습니다" not in p.inner_text("#p-log"), "볼륨 기록의 추정치 때문에 정체 경고가 뜸")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

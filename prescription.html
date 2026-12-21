@@ -891,6 +891,22 @@ function plateText(total){
   return Object.keys(c).sort(function(a,d){ return d-a; }).map(function(k){ return c[k]>1 ? k+"×"+c[k] : k; }).join("+");
 }
 
+/* 추정 1RM을 믿고 쓰는 기록: 근력 탑세트는 모두, 볼륨은 반복+여유 8 이하만(고반복은 추정 오차가 큼), 경량은 제외.
+   추이·판정·정체 감지·저장 후 요약·최고 기록·3대 합이 모두 이 규칙을 씁니다. */
+function trendRec(l){
+  return !!(l && l.e1rm && l.mode !== "light" && (l.mode === "strength" || l.reps + l.rir <= 8));
+}
+function trendPts(lift){
+  return S.sessions.filter(function(s){ return s.lifts && trendRec(s.lifts[lift]); })
+    .map(function(s){ return {d:s.date, v:s.lifts[lift].e1rm, dl:!!s.deload}; });
+}
+function hasHighRepVolume(lift, from){
+  return S.sessions.some(function(s){
+    var l = s.lifts && s.lifts[lift];
+    return l && l.mode === "volume" && !trendRec(l) && (!from || s.date >= from);
+  });
+}
+
 /* 지난 세션 같은 종목 */
 function lastFor(lift){
   for(var i = S.sessions.length-1; i >= 0; i--){
@@ -1051,8 +1067,7 @@ function recommendPicks(){
 
 /* e1RM 정체 감지 */
 function stallFor(lift){
-  var pts = S.sessions.filter(function(s){ return s.lifts && s.lifts[lift] && s.lifts[lift].e1rm; })
-    .map(function(s){ return {d:s.date, v:s.lifts[lift].e1rm}; });
+  var pts = trendPts(lift);
   if(pts.length < 4) return null;
   var best = pts[0], bestI = 0;
   pts.forEach(function(p,i){ if(p.v > best.v){ best = p; bestI = i; } });
@@ -2184,12 +2199,11 @@ function weeklyBarsHTML(){
 
 /* 3 · 추정 1RM 추이 — 이번 블록 구간을 음영으로 */
 function sparkline(lift){
-  var pts = S.sessions.filter(function(s){ return s.lifts && s.lifts[lift] && s.lifts[lift].e1rm; })
-    .map(function(s){ return {d:s.date, v:s.lifts[lift].e1rm, dl:!!s.deload}; });
+  var pts = trendPts(lift);
   var name = LIFTS[lift].name;
   if(pts.length < 2){
     return '<div class="spark"><div class="spark-head"><b>'+name+'</b><span>기록 '+pts.length+'회</span></div>'+
-      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">추이를 그리려면 기록이 2회 이상 필요합니다.</p></div>';
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p></div>';
   }
   var W=600,H=78,PL=6,PR=46,PT=12,PB=16;
   var vals = pts.map(function(p){ return p.v; });
@@ -2222,10 +2236,9 @@ function sparkline(lift){
 function e1rmVerdict(){
   var anchor = S.config.deloadAnchor || weekStart();
   return '이번 블록('+S.config.cycle+'사이클) — '+LIFT_ORDER.map(function(k){
-    var v = S.sessions.filter(function(s){ return s.date >= anchor && s.lifts && s.lifts[k] && s.lifts[k].e1rm; })
-      .map(function(s){ return s.lifts[k].e1rm; });
+    var v = trendPts(k).filter(function(p){ return p.d >= anchor; }).map(function(p){ return p.v; });
     var nm = LIFTS[k].name.replace("프레스","").replace("리프트","");
-    if(v.length < 2) return nm + ' ' + (v.length ? '1회' : '기록 없음');
+    if(v.length < 2) return nm + ' ' + (v.length ? '1회' : hasHighRepVolume(k, anchor) ? '볼륨만' : '기록 없음');
     var dv = Math.round((v[v.length-1] - v[0]) * 10) / 10;
     return nm + ' <b>' + (dv >= 0 ? '+' : '') + dv + 'kg</b>';
   }).join(' · ');
@@ -2380,7 +2393,7 @@ function renderLog(){
   });
   html += '<div class="card"><h2>추정 1RM 추이</h2><p class="verdict" id="e1Verdict">'+e1rmVerdict()+'</p>'+
     LIFT_ORDER.map(sparkline).join("")+
-    '<div class="legend"><span><i class="sw" style="background:var(--accent-soft)"></i>이번 블록</span><span>속 빈 점 = 디로드 주</span><span>추정치 · 개인차 큼</span></div>'+
+    '<div class="legend"><span><i class="sw" style="background:var(--accent-soft)"></i>이번 블록</span><span>속 빈 점 = 디로드 주</span><span>볼륨은 반복+여유 8 이하만</span></div>'+
     alerts.map(function(a){ return '<div class="notice '+a[0]+'" style="margin-top:8px"><span>'+(a[0]==="warn"?"⚠":"ⓘ")+'</span><div>'+a[1]+'</div></div>'; }).join("")+
     '</div>';
 
