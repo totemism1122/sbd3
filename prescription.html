@@ -1873,13 +1873,21 @@ function pendingInputs(){
   });
   return out;
 }
+/* 저장하면 남을 세트가 있는지 — 확정한 탑세트·완료한 경량 세트·✓한 보조운동 */
+function hasConfirmed(){
+  return LIFT_ORDER.some(function(k){
+    var lg = todayLog[k] || {};
+    return picked[k] && (picked[k] === "light" ? lg.setsDone > 0 : lg.reps != null);
+  }) || (accList || []).some(function(a){ return accKey(a.name) && a.sets.some(function(x){ return x.done; }); });
+}
 function saveSession(force){
   var rt = readinessTotal();
   if(rt.answered < 5){ toast("피로도 5문항을 먼저 입력하세요"); return; }
   var pend = force ? [] : pendingInputs();
   if(pend.length){
-    askModal({id:"saveConfirm", title:"기록되지 않는 항목", html:'<ul><li>'+pend.join('</li><li>')+'</li></ul>',
-              yes:"그대로 저장", yesId:"saveAnyway", no:"돌아가기", noId:"saveBack", onYes:function(){ saveSession(true); }});
+    var ok = hasConfirmed();
+    askModal({id:"saveConfirm", title:ok ? "기록되지 않는 항목" : "기록할 세트가 없습니다", html:'<ul><li>'+pend.join('</li><li>')+'</li></ul>',
+              yes:ok && "그대로 저장", yesId:"saveAnyway", no:"돌아가기", noId:"saveBack", onYes:function(){ saveSession(true); }});
     return;
   }
   var chosen = LIFT_ORDER.filter(function(k){ return picked[k]; });
@@ -2727,12 +2735,12 @@ function askModal(o){
   closeModal();
   el("modalRoot").innerHTML = '<div class="mwrap" id="modalWrap"><div class="mcard" id="'+o.id+'" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
     '<b class="mt" id="modalTitle">'+o.title+'</b>'+(o.html || '')+
-    '<div class="mbtns"><button type="button" class="btn" id="'+o.yesId+'">'+o.yes+'</button>'+
+    '<div class="mbtns">'+(o.yes ? '<button type="button" class="btn" id="'+o.yesId+'">'+o.yes+'</button>' : '')+
     '<button type="button" class="btn primary" id="'+o.noId+'">'+o.no+'</button></div></div></div>';
   var wrap = el("modalWrap"), used = false;
   wrap.addEventListener("click", function(e){ if(e.target === wrap) closeModal(); });
   el(o.noId).addEventListener("click", closeModal);
-  el(o.yesId).addEventListener("click", function(){
+  if(o.yes) el(o.yesId).addEventListener("click", function(){
     if(used) return; used = true;
     closeModal(); o.onYes();
   });

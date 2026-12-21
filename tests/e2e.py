@@ -820,6 +820,16 @@ def test_progress_excludes_lift_waiting_for_rm(app):
     app.focus("bench")
     check("대기" in p.inner_text('[data-focus="deadlift"]'), "기준 무게를 기다리는 종목이 끝난 것으로 보임")
 
+def test_save_with_nothing_confirmed_says_so_at_once(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.focus("squat"); p.fill('[data-log="squat"][data-f="reps"]', "3")
+    app.save()
+    t = p.inner_text("#saveConfirm")
+    check("기록할 세트가 없습니다" in t and "스쿼트 탑세트" in t, f"저장할 것이 없다는 안내가 바로 나오지 않음: {t}")
+    check(p.locator("#saveAnyway").count() == 0, "저장할 것이 없는데 [그대로 저장]이 있음")
+    p.click("#saveBack"); p.wait_for_timeout(60)
+    check(p.locator("#modalWrap").count() == 0 and len(app.stored()["sessions"]) == 0, "돌아가기로 닫히지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
