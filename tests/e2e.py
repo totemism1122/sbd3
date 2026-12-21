@@ -416,6 +416,12 @@ def test_examples_not_in_tier_baseline(app):
         p.click(f'[data-q="{k}"][data-v="{v}"]')
     check(p.get_attribute(".tier", "data-t") == "neutral", "예시 기록이 피로도 기준선에 섞임(19점이 '양호'로 나옴)")
 
+def test_readiness_wording(app):
+    p = app.open("2026-10-07", state())
+    t = p.inner_text("#p-today")
+    check("근육 · 관절 컨디션" in t and "정신적 여유 (스트레스 적음)" in t, f"문항 문구가 바뀌지 않음: {t[:200]}")
+    check(p.get_attribute('[data-q="sleepDur"][data-v="5"]', "title") == "7시간 이상", "수면 5번이 '7시간 이상'이 아님")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

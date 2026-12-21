@@ -469,10 +469,10 @@ var SUBJ = ["매우 나쁨","나쁨","보통","좋음","매우 좋음"];
 var SUBJ_S = ["매우나쁨","나쁨","보통","좋음","매우좋음"];
 var QUESTIONS = [
   {k:"sleepDur", q:"수면 시간",
-   hints:["4시간 이하","4~5시간","5~6시간","6~7시간","7~8시간"], shorts:["≤4h","4–5h","5–6h","6–7h","7–8h"]},
+   hints:["4시간 이하","4~5시간","5~6시간","6~7시간","7시간 이상"], shorts:["≤4h","4–5h","5–6h","6–7h","≥7h"]},
   {k:"sleepQual", q:"수면의 질", hints:SUBJ, shorts:SUBJ_S},
-  {k:"soreness", q:"근육통 · 관절 상태", hints:SUBJ, shorts:SUBJ_S},
-  {k:"stress", q:"스트레스 · 정신적 여유", hints:SUBJ, shorts:SUBJ_S},
+  {k:"soreness", q:"근육 · 관절 컨디션", hints:SUBJ, shorts:SUBJ_S},
+  {k:"stress", q:"정신적 여유 (스트레스 적음)", hints:SUBJ, shorts:SUBJ_S},
   {k:"energy", q:"활력 · 운동 의욕", hints:SUBJ, shorts:SUBJ_S}
 ];
 
@@ -1173,7 +1173,7 @@ function tierHTML(rt, info, tier){
   var html = '<div class="tier" data-t="'+tier+'"><div class="score">'+rt.total+'</div><div class="txt">'+
     '<b>'+T.label+' · 강도 '+T.at+'</b><span>'+esc(info.basis)+'</span><span>'+esc(T.note)+'</span></div></div>';
   if(readiness.soreness === 1 && info.tier !== tier){
-    html += '<div class="notice warn"><span>⚠</span><div>근육통·관절 상태가 <b>매우 나쁨</b>이라 등급을 한 단계 내렸습니다. 특정 관절에 통증이 있다면 그 종목은 <b>경량·회복</b>으로 두거나 오늘은 건너뛰세요.</div></div>';
+    html += '<div class="notice warn"><span>⚠</span><div>근육·관절 컨디션이 <b>매우 나쁨</b>이라 등급을 한 단계 내렸습니다. 특정 관절에 통증이 있다면 그 종목은 <b>경량·회복</b>으로 두거나 오늘은 건너뛰세요.</div></div>';
   }
   return html;
 }
