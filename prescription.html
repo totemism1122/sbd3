@@ -260,6 +260,15 @@ label.fld{display:flex; flex-direction:column; gap:5px; font-size:12px; color:va
 /* chart */
 .spark{position:relative}
 .spark + .spark{margin-top:4px; padding-top:12px; border-top:1px solid var(--line)}
+.hist{margin-top:4px}
+.hist > summary{cursor:pointer; list-style:none; font-size:12px; color:var(--ink-3); font-weight:600; padding:2px 0}
+.hist > summary::-webkit-details-marker{display:none}
+.hist > summary::after{content:" ▾"}
+.hist[open] > summary::after{content:" ▴"}
+.hrow{white-space:nowrap; display:grid; grid-template-columns:78px 30px 1fr auto; gap:6px; font-size:12px; padding:5px 0; border-top:1px solid var(--line); align-items:baseline}
+.hrow .m{font-size:11px; color:var(--ink-3)}
+.hrow .e{font-family:var(--f-mono); color:var(--ink-2)}
+.hrow.more span{grid-column:1/-1; font-size:11.5px; color:var(--ink-3)}
 .spark-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px}
 .spark-head b{font-size:13.5px; font-weight:600}
 .spark-head span{font-family:var(--f-mono); font-size:12px; color:var(--ink-3)}
@@ -2197,12 +2206,28 @@ function weeklyBarsHTML(){
 }
 
 /* 3 · 추정 1RM 추이 — 이번 블록 구간을 음영으로 */
+/* 종목별 기록 목록 — 최근 것 위, 최대 10개. 추정 1RM은 추이 규칙(trendRec)을 통과한 기록만 숫자 */
+var HIST_MAX = 10;
+function histHTML(lift){
+  var rows = S.sessions.filter(function(s){ return s.lifts && s.lifts[lift]; }).reverse();
+  if(!rows.length) return "";
+  var html = rows.slice(0, HIST_MAX).map(function(s){
+    var l = s.lifts[lift], d = parseISO(s.date);
+    var sets = l.mode === "light" ? l.weight+'×'+l.reps+' ×'+(l.setsDone || 0)
+      : l.weight+'×'+l.reps+' @'+l.rir+((l.backReps || []).length ? ' · '+l.backReps.join('·') : '');
+    return '<div class="hrow"><span class="mono">'+s.date.slice(5).replace("-", "/")+' ('+DOW[(d.getDay()+6)%7]+')</span>'+
+      '<span class="m">'+(l.mode === "light" ? "경량" : MODES[l.mode].label)+'</span><span class="mono">'+sets+'</span>'+
+      '<span class="e">'+(trendRec(l) ? l.e1rm : '–')+'</span></div>';
+  }).join("");
+  if(rows.length > HIST_MAX) html += '<div class="hrow more"><span>… '+(rows.length - HIST_MAX)+'회 더</span></div>';
+  return '<details class="hist"'+detAttr("hist-"+lift)+'><summary>기록 '+rows.length+'회</summary>'+html+'</details>';
+}
 function sparkline(lift){
   var pts = trendPts(lift);
   var name = LIFTS[lift].name;
   if(pts.length < 2){
     return '<div class="spark"><div class="spark-head"><b>'+name+'</b><span>기록 '+pts.length+'회</span></div>'+
-      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p></div>';
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p>'+histHTML(lift)+'</div>';
   }
   var W=600,H=78,PL=58,PR=46,PT=12,PB=16;   /* 왼쪽 여백에 첫 값 */
   var vals = pts.map(function(p){ return p.v; });
@@ -2231,7 +2256,7 @@ function sparkline(lift){
     '<text x="'+PL+'" y="'+(H-3)+'" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+first.d.slice(5)+'</text>'+
     '<text x="'+(W-PR)+'" y="'+(H-3)+'" text-anchor="end" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+last.d.slice(5)+'</text></svg>';
   return '<div class="spark" data-pts=\''+JSON.stringify(pts)+'\'><div class="spark-head"><b>'+name+'</b>'+
-    '<span>'+(diff>=0?"+":"")+diff+' kg · '+pts.length+'회</span></div>'+svg+'</div>';
+    '<span>'+(diff>=0?"+":"")+diff+' kg · '+pts.length+'회</span></div>'+svg+histHTML(lift)+'</div>';
 }
 function e1rmVerdict(){
   var anchor = S.config.deloadAnchor || weekStart();

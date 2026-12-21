@@ -747,6 +747,26 @@ def test_spark_shows_first_value(app):
     texts = p.locator(".spark", has_text="스쿼트").first.locator("svg text").all_text_contents()
     check("140" in texts and "142.9" in texts, f"추이 그래프에 첫 값·마지막 값이 함께 없음: {texts}")
 
+def test_lift_history_list(app):
+    p = app.open("2026-10-08", trend_state()); app.tab("log")
+    d = p.locator('details.hist[data-key="hist-squat"]')
+    check("기록 4회" in d.locator("summary").inner_text(), "기록 수가 경량·볼륨을 포함하지 않음")
+    d.locator("summary").click(); p.wait_for_timeout(60)
+    rows = d.locator(".hrow").all_inner_texts()
+    check(len(rows) == 4 and "10/07 (수)" in rows[0], f"최근 기록이 위에 오지 않음: {rows}")
+    check(any("경량" in r and "85×5 ×3" in r and "–" in r for r in rows), f"경량 행이 다름: {rows}")
+    check(any("볼륨" in r and "105×8 @3 · 8·8" in r and "–" in r for r in rows), f"볼륨 행이 다름: {rows}")
+    check(any("근력" in r and "122.5×3 @2" in r and "142.9" in r for r in rows), f"근력 행이 다름: {rows}")
+    p.click('[data-cal="-1"]'); p.wait_for_timeout(60)
+    check(p.locator('details.hist[data-key="hist-squat"]').evaluate("e => e.open"), "다시 그리면 목록이 접힘")
+
+def test_lift_history_caps_rows(app):
+    ss = [sess(f"s{i}", f"2026-09-{10+i:02d}", {"squat": lift(100 + i, 3, 2)}) for i in range(12)]
+    p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
+    d = p.locator('details.hist[data-key="hist-squat"]'); d.locator("summary").click(); p.wait_for_timeout(60)
+    rows = d.locator(".hrow").all_inner_texts()
+    check(len(rows) == 11 and "… 2회 더" in rows[-1], f"목록이 최근 10개 + '… n회 더'가 아님: {len(rows)} {rows[-1:]}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
