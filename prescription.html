@@ -571,6 +571,8 @@ function migrate(o){
   if(typeof o.config.cycle !== "number") o.config.cycle = 1;
   if(!o.sessions) o.sessions = [];
   o.sessions = o.sessions.filter(function(x){ return x && ISO_DATE.test(x.date); }).map(cleanSession);
+  o.sessions.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  unifyAccNames(o.sessions);
   return o;
 }
 function loadLocal(){
@@ -822,7 +824,32 @@ function lastFor(lift){
 /* ---------- 보조운동 ----------
    저장 형식: {name, group, sets:[{w, r}]}  (완료한 세트만)
    진행 중:   {name, group, sets:[{w, r, done}]}                          */
-function accKey(name){ return String(name || "").trim(); }
+function accKey(name){ return String(name || "").trim().replace(/\s+/g, " "); }
+/* 같은 운동인지 가릴 때 쓰는 열쇠 — 띄어쓰기·대소문자·하이픈·가운뎃점 차이는 무시합니다 */
+function accNorm(name){ return accKey(name).toLowerCase().replace(/[\s\-_·・.,()]/g, ""); }
+/* 입력한 이름을 이미 쓰던 표기로 맞춥니다: 내 기록(최근 것 우선) → 기본 목록 → 입력 그대로 */
+function canonName(name){
+  var n = accNorm(name), hit = null;
+  if(!n) return accKey(name);
+  for(var i = S.sessions.length-1; i >= 0 && !hit; i--){
+    (S.sessions[i].acc || []).forEach(function(a){ if(!hit && accNorm(a.name) === n) hit = a.name; });
+  }
+  if(!hit) [ACC_BAL.back, ACC_BAL.shoulder, ACC.squat, ACC.bench, ACC.deadlift].forEach(function(list){
+    list.forEach(function(x){ if(!hit && accNorm(x) === n) hit = x; });
+  });
+  return hit || accKey(name);
+}
+/* 띄어쓰기만 다르게 저장된 예전 기록을 가장 많이 쓴 표기(같으면 최근 표기) 하나로 합칩니다 */
+function unifyAccNames(sessions){
+  var count = {}, best = {};
+  sessions.forEach(function(x){ (x.acc || []).forEach(function(a){
+    var n = accNorm(a.name); count[n] = count[n] || {}; count[n][a.name] = (count[n][a.name] || 0) + 1;
+  }); });
+  Object.keys(count).forEach(function(n){
+    Object.keys(count[n]).forEach(function(name){ if(!best[n] || count[n][name] >= count[n][best[n]]) best[n] = name; });
+  });
+  sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ a.name = best[accNorm(a.name)]; }); });
+}
 function accRecord(a){   /* 저장 형식으로 — 예전 형식 {weight, sets:n, reps}는 세트 목록으로 */
   a = a || {};
   var sets = [];
@@ -837,17 +864,17 @@ function accItemFrom(a){   /* 임시저장에 남은 항목(예전 형식 포함
   return {name:a.name || "", group:GROUP_LABEL[a.group] ? a.group : "other", sets:sets};
 }
 function accLast(name){
-  var key = accKey(name); if(!key) return null;
+  var key = accNorm(name); if(!key) return null;
   for(var i = S.sessions.length-1; i >= 0; i--){
-    var hit = (S.sessions[i].acc || []).filter(function(a){ return accKey(a.name) === key && a.sets.length; })[0];
+    var hit = (S.sessions[i].acc || []).filter(function(a){ return accNorm(a.name) === key && a.sets.length; })[0];
     if(hit) return {date:S.sessions[i].date, group:hit.group, sets:hit.sets};
   }
   return null;
 }
 function defaultGroup(name){
-  var key = accKey(name), g = null;
+  var key = accNorm(name), g = null;
   [["back",ACC_BAL.back],["shoulder",ACC_BAL.shoulder],["lower",ACC.squat],["lower",ACC.deadlift],["chest",ACC.bench]].forEach(function(x){
-    if(!g && x[1].indexOf(key) > -1) g = x[0];
+    if(!g && x[1].some(function(n){ return accNorm(n) === key; })) g = x[0];
   });
   return g;
 }
@@ -872,13 +899,14 @@ function accItem(name, group, n){
 }
 function accNames(){
   var seen = {}, out = [];
-  var add = function(n){ var k = accKey(n); if(k && !seen[k]){ seen[k] = 1; out.push(k); } };
+  var add = function(n){ var k = accNorm(n); if(k && !seen[k]){ seen[k] = 1; out.push(accKey(n)); } };
   S.sessions.slice().reverse().forEach(function(x){ (x.acc || []).forEach(function(a){ add(a.name); }); });
   [ACC_BAL.back, ACC_BAL.shoulder, ACC.squat, ACC.bench, ACC.deadlift].forEach(function(list){ list.forEach(add); });
   return out;
 }
 function renameAcc(from, to){
-  S.sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ if(accKey(a.name) === from) a.name = to; }); });
+  var f = accNorm(from), t = canonName(to);   /* 이미 있는 이름(띄어쓰기 무관)으로 바꾸면 그 표기로 합쳐짐 */
+  S.sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ if(accNorm(a.name) === f) a.name = accNorm(t) === f ? accKey(to) : t; }); });
 }
 
 /* 보조운동 추천 — 균형 보조(등·어깨) + 부족 볼륨 직접 보조 */
@@ -1451,8 +1479,8 @@ function bindToday(){
       var i = +inp.getAttribute("data-acc"), a = accList[i];
       if(!a) return;
       if(inp.getAttribute("data-f") === "group"){ a.group = inp.value; saveDraft(); return; }
-      a.name = inp.value;
-      var fresh = accItem(accKey(a.name), null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
+      a.name = canonName(inp.value);
+      var fresh = accItem(a.name, null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
       if(known && !a.sets.some(function(x){ return x.done; })){   /* 시작 전이면 빈 칸만 지난 기록으로 채움 */
         fresh.sets.forEach(function(f, j){
           var x = a.sets[j];
@@ -1548,7 +1576,7 @@ function saveSession(){
 
   /* 보조운동은 이름이 있고 '완료'로 체크한 세트가 있을 때만 */
   var acc = (accList || []).map(function(a){
-    return {name:accKey(a.name), group:a.group || "other",
+    return {name:canonName(a.name), group:a.group || "other",
             sets:a.sets.filter(function(x){ return x.done; }).map(function(x){ return {w:+x.w || 0, r:+x.r || 0}; })};
   }).filter(function(a){ return a.name && a.sets.length; });
 

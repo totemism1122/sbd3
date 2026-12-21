@@ -134,6 +134,83 @@ def test_restore(app):
     p.click("#restoreCheck"); p.wait_for_timeout(60); p.click("#restoreApply"); p.wait_for_timeout(100)
     check(len(app.stored()["sessions"]) == 1, "복원되지 않음")
 
+# ───────────────────────── v13 ─────────────────────────
+def test_readiness_has_no_kind_badges(app):
+    p = app.open("2026-10-07", state())
+    check(p.locator(".q-head .badge").count() == 0, "피로도 문항 옆 객관·주관 표시가 남아 있음")
+
+def rx_of(p):
+    return {"kg": p.inner_text(".rx .kg b"), "meta": p.inner_text(".rx .setmeta")}
+
+def test_intensity_ranges_by_tier(app):
+    # 1RM 스쿼트 140 · 근력: 양호 85%(119→원판 120) / 경고 80%, 볼륨 75% / 70%, 경량 70% / 60%
+    cases = [(5, "strength", "120"), (1, "strength", "112.5"), (5, "volume", "105"), (1, "volume", "97.5"),
+             (5, "light", "97.5"), (1, "light", "85")]
+    for v, mode, kg in cases:
+        p = app.open("2026-10-07", state())
+        app.readiness(v); app.start_workout(); app.pick("squat", mode)
+        got = rx_of(p)
+        check(got["kg"] == kg, f"{mode} 피로도 {v}점대 무게가 {kg}가 아님: {got}")
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength")
+    check("3회" in rx_of(p)["meta"], "근력 탑세트 반복이 3회가 아님")
+    app.pick("squat", "volume")
+    check("8회" in rx_of(p)["meta"], "볼륨 탑세트 반복이 8회가 아님")
+
+def test_strength_backoff_counts_volume_does_not(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 3); app.log_back("squat", 0, 3)
+    app.pick("bench", "volume"); app.focus("bench"); app.log_top("bench", 8); app.log_back("bench", 0, 8)
+    app.save()
+    rec = app.stored()["sessions"][-1]["lifts"]
+    check(rec["squat"]["backPct"] == 80 and rec["bench"]["backPct"] < 80, f"백오프 강도 저장이 틀림: {rec}")
+    check(p.inner_text("#sumCard .tiles").split("\n")[2] == "2", "≥80% 세트는 근력 스쿼트 탑+백오프 2세트여야 함")
+
+def test_legacy_records_keep_counts_and_edit(app):
+    old_vol = {"weight": 112.5, "reps": 5, "rir": 2, "mode": "volume", "pct": 80, "backReps": [5, 5], "e1rm": 140}
+    old_str = {"weight": 120, "reps": 3, "rir": 2, "mode": "strength", "pct": 85, "backReps": [3, 3], "e1rm": 140}
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-06", {"squat": old_vol, "bench": old_str})]))
+    app.tab("log")
+    p.locator("#p-log details[data-key='log'] summary").click(); p.wait_for_timeout(60)
+    check("≥80% 4세트" in p.inner_text("#sc-a"), f"이전 기록의 ≥80% 세트(볼륨 탑1 + 근력 탑1·백오프2)가 바뀜: {p.inner_text('#sc-a')}")
+    p.click("[data-edit='a']"); p.fill("[data-ef='reps'][data-lift='bench']", "5"); p.click("[data-esave='a']"); p.wait_for_timeout(80)
+    b = app.stored()["sessions"][0]["lifts"]["bench"]
+    check(b["surplus"] == 2, f"이전 기록 수정 시 여유 반복 계산이 틀림: {b}")
+
+def test_acc_spacing_variants_are_one_exercise(app):
+    hist = [sess("a", "2026-10-01", {}, [{"name": "랫풀다운", "group": "back", "sets": [{"w": 50, "r": 10}]}]),
+            sess("b", "2026-10-02", {}, [{"name": "랫 풀다운", "group": "back", "sets": [{"w": 50, "r": 11}]}]),
+            sess("c", "2026-10-03", {}, [{"name": "랫 풀 다운", "group": "back", "sets": [{"w": 50, "r": 9}]}])]
+    p = app.open("2026-10-07", state(sessions=hist))
+    names = {a["name"] for s in app.stored()["sessions"] for a in s["acc"]}
+    check(len(names) == 1, f"띄어쓰기만 다른 기록이 하나로 합쳐지지 않음: {names}")
+    app.readiness(4); app.start_workout(); app.focus("acc")
+    p.click("#accAdd"); p.wait_for_timeout(60)
+    j = p.locator(".acc").count() - 1
+    p.fill(f"[data-acc='{j}'][data-f='name']", " 랫풀 다운 "); p.dispatch_event(f"[data-acc='{j}'][data-f='name']", "change"); p.wait_for_timeout(60)
+    check(p.locator(f"[data-acc='{j}'][data-f='name']").input_value() == list(names)[0], "입력한 이름이 기존 표기로 맞춰지지 않음")
+    check(p.locator(f"[data-aw='{j}'][data-s='0']").input_value() == "50", "띄어쓰기가 달라 지난 기록을 못 찾음")
+
+def test_acc_rename_to_spacing_variant_merges(app):
+    hist = [sess("a", "2026-10-01", {}, [{"name": "페이스풀", "group": "shoulder", "sets": [{"w": 20, "r": 12}]}]),
+            sess("b", "2026-10-03", {}, [{"name": "덤벨 컬", "group": "other", "sets": [{"w": 10, "r": 12}]}])]
+    p = app.open("2026-10-07", state(sessions=hist))
+    app.tab("set")
+    p.locator("#p-set details[data-key='lib'] summary").click(); p.wait_for_timeout(60)
+    row = p.locator(".librow", has_text="덤벨 컬")
+    row.locator("input").fill("페이스 풀"); row.locator("button").click(); p.wait_for_timeout(80)
+    names = sorted(a["name"] for s in app.stored()["sessions"] for a in s["acc"])
+    check(names == ["페이스풀", "페이스풀"], f"띄어쓰기만 다른 기존 이름으로 합쳐지지 않음: {names}")
+
+def test_acc_new_name_matches_default_spelling(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.focus("acc")
+    p.click("#accAdd"); p.wait_for_timeout(60)
+    j = p.locator(".acc").count() - 1
+    p.fill(f"[data-acc='{j}'][data-f='name']", "사이드레터럴레이즈"); p.dispatch_event(f"[data-acc='{j}'][data-f='name']", "change"); p.wait_for_timeout(60)
+    check(p.locator(f"[data-acc='{j}'][data-f='name']").input_value() == "사이드 레터럴 레이즈", "기본 목록 표기로 맞춰지지 않음")
+    check(p.locator(f"[data-acc='{j}'][data-f='group']").input_value() == "shoulder", "부위가 자동 지정되지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
