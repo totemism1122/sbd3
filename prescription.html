@@ -1669,7 +1669,7 @@ function pendingInputs(){
   var out = [];
   LIFT_ORDER.forEach(function(k){
     var lg = todayLog[k] || {};
-    if(!picked[k] || lg.reps != null) return;
+    if(!picked[k] || picked[k] === "light" || lg.reps != null) return;
     if((typedReps[k] || "") !== "" || (lg.back || []).some(function(v){ return +v > 0; }))
       out.push(esc(LIFTS[k].name)+' 탑세트 — [수행 완료] 안 누름');
   });
