@@ -583,6 +583,32 @@ def test_rir_choice_survives_switching_item(app):
     app.focus("bench"); app.focus("squat")
     check(p.input_value('[data-log="squat"][data-f="rir"]') == "1", "다른 항목을 펼쳤다 오면 고른 RIR이 사라짐")
 
+def test_low_rir_lowers_base_rm(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength")
+    w = float(p.inner_text(".rx .kg b"))
+    app.log_top("squat", 3, 0); app.save()           # 목표 반복은 채웠지만 여유 0 → 목표보다 2회 이상 부족
+    st = app.stored(); rec = st["sessions"][-1]["lifts"]["squat"]
+    check(st["config"]["oneRM"]["squat"] < 140, f"여유가 목표보다 적은데 기준 1RM이 내려가지 않음: {st['config']['oneRM']}")
+    check(rec["weight"] == w and rec["reps"] == 3 and rec["rir"] == 0 and rec["e1rm"] == round(w * (1 + 3/30) * 10) / 10,
+          f"저장된 기록 값이 입력과 다름: {rec}")
+    check(rec.get("sfx") == 2 and rec["surplus"] < 0, f"새 식 표시·surplus가 틀림: {rec}")
+    app.reload()
+    check(app.stored()["sessions"][-1]["lifts"]["squat"].get("sfx") == 2, "다시 불러오면 sfx가 사라짐")
+
+def test_edit_old_record_keeps_old_surplus(app):
+    old = lift(120, 3, 2); old.update({"tgtReps": 3, "tgtRir": 2})     # sfx 없음 = 예전 식
+    new = dict(old, sfx=2)
+    p = app.open("2026-10-07", state(sessions=[sess("o", "2026-10-05", {"squat": old}), sess("n", "2026-10-06", {"bench": dict(new)})]))
+    app.tab("log")
+    p.locator("#p-log details[data-key='log'] summary").click(); p.wait_for_timeout(60)
+    for sid, k in (("o", "squat"), ("n", "bench")):
+        p.click(f'[data-edit="{sid}"]'); p.wait_for_timeout(60)
+        p.select_option(f'[data-ef="rir"][data-lift="{k}"]', "0"); p.click(f'[data-esave="{sid}"]'); p.wait_for_timeout(80)
+    ss = {s["id"]: s for s in app.stored()["sessions"]}
+    check(ss["o"]["lifts"]["squat"]["surplus"] == 0, f"예전 기록이 새 식으로 다시 계산됨: {ss['o']['lifts']['squat']}")
+    check(ss["n"]["lifts"]["bench"]["surplus"] == -2, f"새 기록이 새 식으로 다시 계산되지 않음: {ss['n']['lifts']['bench']}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

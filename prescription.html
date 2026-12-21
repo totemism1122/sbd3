@@ -594,7 +594,7 @@ function cleanSession(x, i){
     if(!l || typeof l !== "object") return;
     var c = {weight:num(l.weight, 0), reps:num(l.reps, 0), rir:num(l.rir, 0), mode:MODES[l.mode] ? l.mode : "strength"};
     if(l.e1rm != null) c.e1rm = num(l.e1rm, null);
-    ["surplus","heavySets","setsDone","pct","backSets","backPct","tgtReps","tgtRir"].forEach(function(f){ if(l[f] != null && isFinite(+l[f])) c[f] = +l[f]; });
+    ["surplus","heavySets","setsDone","pct","backSets","backPct","tgtReps","tgtRir","sfx"].forEach(function(f){ if(l[f] != null && isFinite(+l[f])) c[f] = +l[f]; });
     if(Array.isArray(l.backReps)) c.backReps = l.backReps.map(Number).filter(function(v){ return v > 0; });
     lifts[k] = c;
   });
@@ -833,8 +833,13 @@ function warmupFor(rx){
   return res;
 }
 
+/* 목표보다 더 한 만큼(+)·덜 한 만큼(−). sfx 2(새 식)는 여유가 목표보다 적어도 뺌.
+   sfx가 없는 예전 기록은 여유 초과분만 더하던 예전 식 그대로. */
+function surplusOf(reps, rir, tReps, tRir, sfx){
+  return (reps - tReps) + (sfx === 2 ? rir - tRir : Math.max(0, rir - tRir));
+}
 function adjust(rx, reps, rir){
-  var surplus = (reps - rx.topReps) + Math.max(0, rir - (10 - rx.topRpe));
+  var surplus = surplusOf(reps, rir, rx.topReps, 10 - rx.topRpe, 2);
   var next, back;
   if(surplus >= 3){ next = 2.5; back = 2; }
   else if(surplus >= 1){ next = 1.25; back = 1; }
@@ -1850,7 +1855,7 @@ function saveSession(force){
     var logged = (lg.back || []).filter(function(v){ return v !== "" && v != null && +v > 0; }).map(Number);
     var rec = {weight:rx.topWeight, reps:lg.reps, rir:lg.rir, e1rm:a.e1rm, surplus:a.surplus,
                backSets:logged.length, backReps:logged, mode:picked[k], pct:rx.topPct, backPct:rx.backPct,
-               tgtReps:rx.topReps, tgtRir:10 - rx.topRpe};
+               tgtReps:rx.topReps, tgtRir:10 - rx.topRpe, sfx:2};
     rec.heavySets = heavySetsOf(k, rec);
     lifts[k] = rec;
     S.config.oneRM[k] = a.nextRM;
@@ -2300,7 +2305,7 @@ function applySessionEdit(s, card){
     l.e1rm = e1rm(l.weight, l.reps, l.rir);
     var lg = LEGACY_SPEC[l.mode] && LEGACY_SPEC[l.mode][k];
     var tReps = l.tgtReps != null ? l.tgtReps : lg && lg.reps, tRir = l.tgtRir != null ? l.tgtRir : lg && lg.rir;
-    if(tReps != null) l.surplus = (l.reps - tReps) + Math.max(0, l.rir - tRir);
+    if(tReps != null) l.surplus = surplusOf(l.reps, l.rir, tReps, tRir, l.sfx);
     l.heavySets = heavySetsOf(k, l);
   });
   s.acc = (s.acc || []).map(function(a, ai){
