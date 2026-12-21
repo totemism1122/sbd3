@@ -2354,7 +2354,7 @@ function sessionEditHTML(s){
     }
     html += '<div class="erow"><b>'+LIFTS[k].name+' · 탑세트 '+l.weight+'kg</b><div class="egrid">'+
       '<label class="fld">반복<input type="number" min="1" max="20" data-ef="reps" data-lift="'+k+'" value="'+l.reps+'"></label>'+
-      '<label class="fld">RIR<select data-ef="rir" data-lift="'+k+'">'+[0,1,2,3,4,5].map(function(v){ return '<option value="'+v+'"'+(+l.rir===v?' selected':'')+'>'+v+'회</option>'; }).join("")+'</select></label>'+
+      '<label class="fld">RIR<select data-ef="rir" data-lift="'+k+'">'+RIR_OPTS.map(function(o){ return '<option value="'+o[0]+'"'+(+l.rir===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label>'+
       '<label class="fld">백오프 반복 (쉼표)<input type="text" inputmode="numeric" data-ef="back" data-lift="'+k+'" value="'+(l.backReps || []).join(', ')+'" placeholder="'+
         (Array.isArray(l.backReps) ? '예: 3, 3, 3' : '예전 기록 · 비우면 그대로')+'"></label></div></div>';
   });

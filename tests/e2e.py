@@ -794,6 +794,14 @@ def test_summary_third_tile_high_rep_volume_only(app):
     t = [x.replace("\n", " ") for x in p.locator("#sumCard .tile").all_inner_texts()]
     check(t[-1] == "2 볼륨 세트", f"고반복 볼륨만 한 날의 셋째 칸이 볼륨 세트가 아님: {t}")
 
+def test_session_edit_rir_labels_match_today(app):
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-05", {"squat": lift(120, 3, 0)})]))
+    app.tab("log"); p.locator("#p-log details[data-key='log'] summary").click(); p.wait_for_timeout(60)
+    p.click("[data-edit='a']"); p.wait_for_timeout(60)
+    opts = p.locator('[data-ef="rir"][data-lift="squat"] option').all_inner_texts()
+    check(opts == ["0회 · 더는 못 함", "1회", "2회", "3회", "4회", "5회 이상"], f"세션 수정의 남은 여유 문구가 오늘 탭과 다름: {opts}")
+    check(p.locator('[data-ef="rir"][data-lift="squat"]').input_value() == "0", "저장된 여유가 골라져 있지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
