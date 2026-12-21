@@ -85,9 +85,15 @@ class App:
             d.locator("summary").click(); self.page.wait_for_timeout(40)
         self.page.click(f'[data-pick="{lift}"][data-m="{mode}"]'); self.page.wait_for_timeout(60)
 
-    def log_top(self, lift, reps):
-        self.page.fill(f'[data-log="{lift}"][data-f="reps"]', str(reps))
-        self.page.click(f'[data-apply="{lift}"]'); self.page.wait_for_timeout(60)
+    def log_top(self, lift, reps, rir=None):
+        """rir=None: 카드의 목표 여유(…(nRIR))를 고름 — 목표대로 했다는 뜻."""
+        p = self.page
+        if rir is None:
+            rir = p.eval_on_selector(f'[data-log="{lift}"][data-f="rir"]',
+                "s => s.closest('.rx').querySelector('.setmeta .t').textContent.match(/\\((\\d)RIR\\)/)[1]")
+        p.fill(f'[data-log="{lift}"][data-f="reps"]', str(reps))
+        p.select_option(f'[data-log="{lift}"][data-f="rir"]', str(rir))
+        p.click(f'[data-apply="{lift}"]'); p.wait_for_timeout(60)
 
     def log_back(self, lift, i, reps):
         sel = f'[data-back="{lift}"][data-i="{i}"]'
@@ -557,6 +563,25 @@ def test_tier_personal_baseline_sd_floor_3(app):
     for vals, want in cases:
         got = tier_at(app, state(sessions=hist), vals)
         check(got == want, f"기준선 15점에서 {sum(vals)}점 등급이 {want}가 아님: {got}")
+
+def test_rir_starts_unselected_and_is_required(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength")
+    sel = '[data-log="squat"][data-f="rir"]'
+    check(p.input_value(sel) == "", "RIR이 '선택'이 아니라 값이 골라진 채 시작함")
+    labels = p.eval_on_selector(sel, "s => [...s.options].map(o => o.textContent)")
+    check(labels == ["선택", "0회 · 더는 못 함", "1회", "2회", "3회", "4회", "5회 이상"], f"RIR 선택지가 다름: {labels}")
+    p.fill('[data-log="squat"][data-f="reps"]', "3"); p.click('[data-apply="squat"]'); p.wait_for_timeout(60)
+    check("남은 여유를 고르세요" in p.inner_text("#toast"), "RIR을 안 골랐는데 안내가 없음")
+    check(p.evaluate("document.activeElement.getAttribute('data-f')") == "rir", "RIR 드롭다운에 초점이 가지 않음")
+    check(p.locator('[data-apply="squat"]').count() == 1 and "추정 1RM" not in p.inner_text(".rx"), "RIR 없이 탑세트가 확정됨")
+
+def test_rir_choice_survives_switching_item(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.pick("bench", "strength")
+    app.focus("squat"); p.select_option('[data-log="squat"][data-f="rir"]', "1")
+    app.focus("bench"); app.focus("squat")
+    check(p.input_value('[data-log="squat"][data-f="rir"]') == "1", "다른 항목을 펼쳤다 오면 고른 RIR이 사라짐")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]
