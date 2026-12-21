@@ -811,6 +811,15 @@ def test_setup_all_later_shows_no_saved_toast(app):
     p.click('[data-rmhow="squat"][data-v="rm"]'); p.fill('[data-rmin="squat"][data-f="rm"]', "100"); p.click("#rmSetupSave"); p.wait_for_timeout(60)
     check("기준 무게를 저장했습니다" in p.locator("#toast").text_content(), "기준 무게를 넣었는데 저장 알림이 없음")
 
+def test_progress_excludes_lift_waiting_for_rm(app):
+    p = app.open("2026-10-07", state(known={"squat": True, "bench": True, "deadlift": False}))
+    app.readiness(4); app.start_workout(); app.pick("bench", "strength")
+    before = p.inner_text("#progress .ph b")
+    app.pick("deadlift", "strength")
+    check(p.inner_text("#progress .ph b") == before, f"기준 무게를 안 정한 종목이 진행 막대에 잡힘: {before} → {p.inner_text('#progress .ph b')}")
+    app.focus("bench")
+    check("대기" in p.inner_text('[data-focus="deadlift"]'), "기준 무게를 기다리는 종목이 끝난 것으로 보임")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

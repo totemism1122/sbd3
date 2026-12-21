@@ -1341,7 +1341,7 @@ function renderToday(){
   var info = tierFor(rt.total), tier = applyOverride(info.tier);
   if(accList === null) accList = recommendAcc(tier);
   var items = todayItems(tier), keys = items.map(function(it){ return it.key; });
-  var prog = items.reduce(function(a, it){ a.d += it.done; a.t += it.total; return a; }, {d:0, t:0});
+  var prog = items.reduce(function(a, it){ if(!it.ask){ a.d += it.done; a.t += it.total; } return a; }, {d:0, t:0});
   /* 펼칠 항목: 고른 항목 → 막 끝낸 항목이면 다음 미완료 → 없으면 첫 미완료 */
   var at = keys.indexOf(focus);
   if(at > -1 && advanceFrom === focus && items[at].complete){
