@@ -214,7 +214,11 @@ label.fld{display:flex; flex-direction:column; gap:5px; font-size:12px; color:va
 .warnmark.info{background:var(--accent)}
 .warnmark[aria-expanded="true"]{box-shadow:0 0 0 3px var(--line-2)}
 .warnmark:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.warnmsg{margin-top:6px}
+#p-week{position:relative}
+.warnpop{position:absolute; z-index:4; width:min(250px, calc(100% - 16px)); background:var(--ink); color:var(--bg); font-size:12.5px; line-height:1.5;
+  padding:9px 11px; border-radius:8px; box-shadow:0 8px 24px -10px rgba(0,0,0,.5); pointer-events:none}
+.warnpop::before{content:""; position:absolute; top:-6px; left:var(--tail, 18px); border:6px solid transparent; border-top:0; border-bottom-color:var(--ink)}
+.warnpop b{color:inherit}
 .track{height:9px; background:var(--surface-2); border-radius:5px; position:relative; overflow:hidden}
 .fill{height:100%; background:var(--accent); border-radius:5px}
 .fill.ok{background:var(--good)}
@@ -1906,18 +1910,29 @@ function saveSession(force){
 
 /* ---------- 주간 제안 ---------- */
 /* 주간 탭의 '!' 주의 표시 — 열림 상태는 다시 그려도 유지 */
-var openWarn = {};
+var openWarnKey = null, weekIssues = {};   /* 주간 탭 '!' 말풍선 — 한 번에 하나 */
 var LEVEL_RANK = {info:0, warn:1, crit:2};
 function topLevel(list){ return list.reduce(function(a, x){ return LEVEL_RANK[x[0]] > LEVEL_RANK[a] ? x[0] : a; }, "info"); }
 function warnMark(key, list){
   if(!list) return "";
-  return '<button type="button" class="warnmark '+topLevel(list)+'" data-warn="'+key+'" aria-expanded="'+!!openWarn[key]+'" aria-label="점검 내용 보기">!</button>';
+  return '<button type="button" class="warnmark '+topLevel(list)+'" data-warn="'+key+'" aria-expanded="'+(openWarnKey === key)+'" aria-label="점검 내용 보기">!</button>';
 }
-function warnMsg(key, list){
-  if(!list) return "";
-  return '<div class="notice '+topLevel(list)+' warnmsg" data-warnmsg="'+key+'"'+(openWarn[key] ? '' : ' hidden')+'><span>!</span><div>'+
-    list.map(function(x){ return x[1]; }).join("<br>")+'</div></div>';
+/* 눌린 '!' 아래에 말풍선을 놓고, 패널 폭 안으로 자릅니다. 꼬리는 버튼 가운데를 가리킵니다. */
+function placeWarnPop(){
+  var panel = el("p-week"), pop = el("warnPop");
+  if(!pop) return;
+  var b = openWarnKey && weekIssues[openWarnKey] && panel.querySelector('[data-warn="'+openWarnKey+'"]');
+  panel.querySelectorAll("[data-warn]").forEach(function(x){ x.setAttribute("aria-expanded", String(x === b)); });
+  if(!b){ openWarnKey = null; pop.hidden = true; return; }
+  pop.innerHTML = weekIssues[openWarnKey].map(function(x){ return x[1]; }).join("<br>");
+  pop.hidden = false;
+  var pr = panel.getBoundingClientRect(), br = b.getBoundingClientRect(), pw = pop.offsetWidth;
+  var left = Math.max(8, Math.min(br.left - pr.left - 14, pr.width - pw - 8));
+  pop.style.top = (br.bottom - pr.top + 8) + "px";
+  pop.style.left = left + "px";
+  pop.style.setProperty("--tail", (br.left - pr.left + br.width/2 - left - 6) + "px");
 }
+function closeWarnPop(){ openWarnKey = null; placeWarnPop(); }
 
 function renderWeek(){
   var w = weekHeavySets(), wv = weekVolSets(weekStart()), ws = weekSessions(), html = "";
@@ -1973,13 +1988,13 @@ function renderWeek(){
       flag(k, "warn", wv[k] ? "근력 세트가 목표("+WEEK_TARGET[k][0]+"세트)보다 적습니다. 볼륨 "+wv[k]+"세트는 따로 셉니다." : LIFTS[k].name+"의 ≥80% 세트가 목표("+WEEK_TARGET[k][0]+"세트)에 못 미칩니다. 다음 세션에서 이 종목을 근력형으로 넣거나, 보조운동으로 보강하세요.");
   });
 
-  html += '<div class="card"><h2>이번 주 ≥80% 세트'+warnMark("week", issues.week)+'</h2><p class="sub">주 시작: 월요일</p>'+warnMsg("week", issues.week);
+  html += '<div class="card"><h2>이번 주 ≥80% 세트'+warnMark("week", issues.week)+'</h2><p class="sub">주 시작: 월요일</p>';
   LIFT_ORDER.forEach(function(k){
     var t = WEEK_TARGET[k], v = w[k]||0;
     html += '<div class="meter"><div class="meter-head"><b>'+LIFTS[k].name+warnMark(k, issues[k])+'</b><span class="v">'+v+' / 목표 '+t[0]+'–'+t[1]+'세트'+
       (wv[k] ? '<span class="volnum"> · 볼륨 '+wv[k]+'</span>' : '')+'</span></div>'+
       '<div class="track"><div class="fill '+(v>=t[0]?"ok":v>0?"low":"")+'" style="width:'+Math.min(100, v/t[1]*100)+'%"></div>'+
-      '<div class="zone" style="left:'+(t[0]/t[1]*100)+'%"></div></div>'+warnMsg(k, issues[k])+'</div>';
+      '<div class="zone" style="left:'+(t[0]/t[1]*100)+'%"></div></div>'+'</div>';
   });
   var accCount = ws.reduce(function(a,s){ return a + (s.acc||[]).reduce(function(x,y){ return x + y.sets.length; }, 0); }, 0);
   html += '<div class="meter"><div class="meter-head"><b class="muted">보조운동</b><span class="v">'+accCount+'세트 (참고용, 목표 없음)</span></div></div></div>';
@@ -2002,18 +2017,18 @@ function renderWeek(){
     var days = bal[x[0]], sets = balSets[x[0]];
     html += '<div class="meter"><div class="meter-head"><b>'+x[1]+warnMark(x[0], issues[x[0]])+'</b><span class="v">이번 주 '+sets+'세트 · '+days+'일 / 권장 주 '+BAL_SETS+'세트</span></div>'+
       '<div class="track"><div class="fill '+(sets>=BAL_SETS?"ok":sets>0?"low":"")+'" style="width:'+Math.min(100, sets/BAL_SETS*100)+'%"></div></div>'+
-      warnMsg(x[0], issues[x[0]])+'</div>';
+      '</div>';
   });
-  html += '</div>';
+  html += '</div><div class="warnpop" id="warnPop" role="status" hidden></div>';
 
+  weekIssues = issues;
   el("p-week").innerHTML = html;
-
+  placeWarnPop();
   el("p-week").querySelectorAll("[data-warn]").forEach(function(b){
     b.addEventListener("click", function(){
-      var k = b.getAttribute("data-warn"), open = !openWarn[k];
-      openWarn[k] = open;
-      b.setAttribute("aria-expanded", String(open));
-      el("p-week").querySelector('[data-warnmsg="'+k+'"]').hidden = !open;
+      var k = b.getAttribute("data-warn");
+      openWarnKey = openWarnKey === k ? null : k;
+      placeWarnPop();
     });
   });
   var on = el("deloadOn"), cancel = el("deloadCancel"), restart = el("blockRestart");
@@ -2676,7 +2691,14 @@ function askModal(o){
   el(o.noId).focus();
 }
 function closeModal(){ el("modalRoot").innerHTML = ""; }
-document.addEventListener("keydown", function(e){ if(e.key === "Escape" && el("modalWrap")) closeModal(); });
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  if(el("modalWrap")) closeModal(); else if(openWarnKey) closeWarnPop();
+});
+document.addEventListener("click", function(e){
+  if(openWarnKey && !(e.target.closest && e.target.closest("[data-warn]"))) closeWarnPop();
+});
+window.addEventListener("resize", function(){ if(openWarnKey) placeWarnPop(); });
 
 /* ---------- 공통 ---------- */
 function render(){

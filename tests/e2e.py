@@ -635,6 +635,36 @@ def test_log_bars_show_volume_sets(app):
     legend = p.locator(".card", has_text="주별 ≥80% 세트").locator(".legend").inner_text()
     check("볼륨 세트" in legend and "디로드 주" in legend, f"범례에 '볼륨 세트'가 없거나 기존 항목이 빠짐: {legend}")
 
+def warn_state():
+    ss = [sess("a", "2026-10-05", {"squat": lift(120, 3, 2)}), sess("b", "2026-10-06", {"bench": lift(85, 3, 2)})]
+    return state(sessions=ss)   # 벤치·데드가 하한 미달, 등·어깨 없음 → '!' 여럿
+
+def test_warn_popover_opens_on_tap_only(app):
+    p = app.open("2026-10-07", warn_state()); app.tab("week")
+    pop = p.locator("#warnPop")
+    check(pop.count() == 0 or not pop.is_visible(), "'!'를 누르기 전에 말풍선이 보임")
+    p.click("[data-warn='bench']"); p.wait_for_timeout(60)
+    check(pop.is_visible() and "벤치프레스" in pop.inner_text(), "'!'를 눌러도 말풍선이 안 뜸")
+    p.click("[data-warn='deadlift']"); p.wait_for_timeout(60)
+    check(p.locator("#warnPop:visible").count() == 1 and "데드리프트" in pop.inner_text(), "말풍선이 하나만 열리지 않음")
+    p.click("[data-warn='deadlift']"); p.wait_for_timeout(60)
+    check(not pop.is_visible(), "같은 '!'를 다시 눌러도 닫히지 않음")
+    p.click("[data-warn='bench']"); p.mouse.click(5, 5); p.wait_for_timeout(60)
+    check(not pop.is_visible(), "바깥을 눌러도 닫히지 않음")
+    p.click("[data-warn='bench']"); p.keyboard.press("Escape"); p.wait_for_timeout(60)
+    check(not pop.is_visible(), "Esc로 닫히지 않음")
+
+def test_warn_popover_fits_phone(app):
+    app.new_context(viewport={"width": 390, "height": 844})
+    p = app.open("2026-10-07", warn_state()); app.tab("week")
+    for k in ("week", "bench", "deadlift", "shoulder"):
+        b = p.locator(f"[data-warn='{k}']")
+        if not b.count(): continue
+        b.click(); p.wait_for_timeout(60)
+        box = p.locator("#warnPop").bounding_box()
+        check(box["x"] >= 0 and box["x"] + box["width"] <= 390, f"'{k}' 말풍선이 화면 밖으로 나감: {box}")
+        b.click(); p.wait_for_timeout(40)
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
