@@ -845,6 +845,15 @@ def test_reset_and_restore_clear_rm_inputs(app):
         check(p.locator("#rmSetup").count() == 1, f"{how}: 기준 무게 카드가 없음")
         check(p.locator('[data-rmhow][aria-pressed="true"]').count() == 0 and p.locator("[data-rmin]").count() == 0, f"{how}: 예전에 적던 값이 남음")
 
+def test_history_row_fits_phone(app):
+    app.new_context(viewport={"width": 390, "height": 844})
+    ss = [sess("a", "2026-10-05", {"deadlift": lift(182.5, 10, 5, back=[10, 10, 10, 10])})]
+    p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
+    d = p.locator('details.hist[data-key="hist-deadlift"]'); d.locator("summary").click(); p.wait_for_timeout(60)
+    w = d.locator(".hrow").evaluate("e => [e.scrollWidth, e.clientWidth]")
+    check(w[0] <= w[1], f"긴 기록 줄이 넘침: {w}")
+    check("10·10·10·10" in d.locator(".hrow").inner_text(), "세트 글이 잘림")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
