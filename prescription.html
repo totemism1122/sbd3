@@ -2375,7 +2375,7 @@ function renderLog(){
     if(sp && Math.abs(sp.mean) >= 1){
       alerts.push([sp.mean > 0 ? 'info' : 'warn',
         LIFTS[k].name+' — 최근 '+sp.n+'회 탑세트가 목표보다 평균 <b>'+(sp.mean>0?"+":"")+sp.mean+'회분</b> '+(sp.mean>0?"여유 있었습니다":"모자랐습니다")+'. '+
-        (sp.mean>0 ? "기준 1RM이 낮게 잡혔거나 RIR을 실제보다 크게 잡고 있을 수 있습니다." : "기준 1RM이 높거나 회복이 부족합니다 — 설정에서 기준 1RM을 조정하세요.")]);
+        (sp.mean>0 ? "기준 1RM이 낮게 잡혔거나 RIR을 실제보다 크게 잡고 있을 수 있습니다." : "기준 1RM이 높거나 회복이 부족합니다.")]);
     }
   });
   html += '<div class="card"><h2>추정 1RM 추이</h2><p class="verdict" id="e1Verdict">'+e1rmVerdict()+'</p>'+

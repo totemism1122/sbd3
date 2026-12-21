@@ -681,6 +681,15 @@ def test_high_target_rir_shortfall_does_not_lower_rm(app):
     app.log_top("squat", 3, 4); app.save()
     check(app.stored()["config"]["oneRM"]["squat"] == 140, f"목표 여유 5에서 4회 남김으로 기준 1RM이 내려감: {app.stored()['config']['oneRM']}")
 
+def test_shortfall_notice_does_not_ask_manual_rm_change(app):
+    # 기준 1RM은 기록마다 이미 자동으로 내려가므로, 안내가 손으로 또 내리라고 하면 두 번 깎게 됨
+    short = dict(lift(120, 3, 1), surplus=-1, tgtReps=3, tgtRir=2, sfx=2)
+    ss = [sess(f"s{i}", d, {"squat": dict(short)}) for i, d in enumerate(["2026-09-28", "2026-10-01", "2026-10-05"])]
+    p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
+    t = p.inner_text("#p-log")
+    check("모자랐습니다" in t, f"전제: 부족 안내가 없음: {t[:300]}")
+    check("설정에서 기준 1RM을 조정하세요" not in t, "부족 안내가 기준 1RM을 손으로 조정하라고 함")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
