@@ -409,6 +409,13 @@ def test_save_no_warn_after_switching_to_light(app):
     app.save()
     check(p.locator("#saveConfirm").count() == 0, "경량으로 바꾼 종목에 탑세트 경고가 뜸")
 
+# ───────────────────────── v15 · 첫 실행·추천 ─────────────────────────
+def test_examples_not_in_tier_baseline(app):
+    p = app.open("2026-10-07")            # 저장된 상태 없음 → 예시 6건(점수 평균 17.2)
+    for k, v in zip(["sleepDur", "sleepQual", "soreness", "stress", "energy"], [4, 4, 4, 4, 3]):
+        p.click(f'[data-q="{k}"][data-v="{v}"]')
+    check(p.get_attribute(".tier", "data-t") == "neutral", "예시 기록이 피로도 기준선에 섞임(19점이 '양호'로 나옴)")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

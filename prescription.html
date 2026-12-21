@@ -722,8 +722,10 @@ function readinessTotal(){
   QUESTIONS.forEach(function(q){ if(readiness[q.k]){ t += readiness[q.k]; n++; } });
   return {total:t, answered:n};
 }
+/* 처방 계산에 쓰는 세션 — 첫 화면의 예시 기록은 뺍니다 */
+function realSessions(){ return S.sessions.filter(function(s){ return !s.example; }); }
 function readinessHistory(){
-  return S.sessions.filter(function(s){ return typeof s.score === "number"; }).slice(-14).map(function(s){ return s.score; });
+  return realSessions().filter(function(s){ return typeof s.score === "number"; }).slice(-14).map(function(s){ return s.score; });
 }
 function tierFor(total){
   var h = readinessHistory();
@@ -757,9 +759,10 @@ function heavySetsOf(lift, l){
 function sessionHeavySets(s){
   return Object.keys(s.lifts||{}).reduce(function(a,k){ return a + heavySetsOf(k, s.lifts[k]); }, 0);
 }
-function weekHeavySets(){
+function weekHeavySets(realOnly){
   var out = {squat:0, bench:0, deadlift:0};
   weekSessions().forEach(function(s){
+    if(realOnly && s.example) return;
     Object.keys(s.lifts||{}).forEach(function(k){ out[k] += heavySetsOf(k, s.lifts[k]); });
   });
   return out;
@@ -949,7 +952,7 @@ function renameAcc(from, to){
 
 /* 보조운동 추천 — 균형 보조(등·어깨) + 부족 볼륨 직접 보조 */
 function recommendAcc(tier){
-  var w = weekHeavySets();
+  var w = weekHeavySets(true);
   if(TIER[tier].acc === 0) return [];
 
   var n = (tier === "green" ? 4 : 3);
