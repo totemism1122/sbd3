@@ -792,11 +792,12 @@ function volSetsOf(lift, l){
   var n = Array.isArray(l.backReps) ? l.backReps.length : (l.backSets || 0);
   return Math.max(0, 1 + n - heavySetsOf(lift, l));
 }
-function weekVolSets(ws){
+/* 그 주(월요일 ws)의 종목별 세트 합 — count는 heavySetsOf(≥80%) 또는 volSetsOf(볼륨) */
+function weekSetsBy(count, ws){
   var out = {squat:0, bench:0, deadlift:0};
   S.sessions.forEach(function(x){
     if(weekStartOf(x.date) !== ws) return;
-    Object.keys(x.lifts || {}).forEach(function(k){ out[k] += volSetsOf(k, x.lifts[k]); });
+    Object.keys(x.lifts || {}).forEach(function(k){ out[k] += count(k, x.lifts[k]); });
   });
   return out;
 }
@@ -1972,7 +1973,7 @@ function placeWarnPop(){
 function closeWarnPop(){ openWarnKey = null; placeWarnPop(); }
 
 function renderWeek(){
-  var w = weekHeavySets(), wv = weekVolSets(weekStart()), ws = weekSessions(), html = "";
+  var w = weekHeavySets(), wv = weekSetsBy(volSetsOf, weekStart()), ws = weekSessions(), html = "";
   var bw = blockWeek(), dl = isDeloadWeek();
 
   /* 블록 상태 */
@@ -2031,7 +2032,7 @@ function renderWeek(){
     html += '<div class="meter"><div class="meter-head"><b>'+LIFTS[k].name+warnMark(k, issues[k])+'</b><span class="v">'+v+' / 목표 '+t[0]+'–'+t[1]+'세트'+
       (wv[k] ? '<span class="volnum"> · 볼륨 '+wv[k]+'</span>' : '')+'</span></div>'+
       '<div class="track"><div class="fill '+(v>=t[0]?"ok":v>0?"low":"")+'" style="width:'+Math.min(100, v/t[1]*100)+'%"></div>'+
-      '<div class="zone" style="left:'+(t[0]/t[1]*100)+'%"></div></div>'+'</div>';
+      '<div class="zone" style="left:'+(t[0]/t[1]*100)+'%"></div></div></div>';
   });
   var accCount = ws.reduce(function(a,s){ return a + (s.acc||[]).reduce(function(x,y){ return x + y.sets.length; }, 0); }, 0);
   html += '<div class="meter"><div class="meter-head"><b class="muted">보조운동</b><span class="v">'+accCount+'세트 (참고용, 목표 없음)</span></div></div></div>';
@@ -2053,8 +2054,7 @@ function renderWeek(){
   [["back","등"], ["shoulder","어깨"]].forEach(function(x){
     var days = bal[x[0]], sets = balSets[x[0]];
     html += '<div class="meter"><div class="meter-head"><b>'+x[1]+warnMark(x[0], issues[x[0]])+'</b><span class="v">이번 주 '+sets+'세트 · '+days+'일 / 권장 주 '+BAL_SETS+'세트</span></div>'+
-      '<div class="track"><div class="fill '+(sets>=BAL_SETS?"ok":sets>0?"low":"")+'" style="width:'+Math.min(100, sets/BAL_SETS*100)+'%"></div></div>'+
-      '</div>';
+      '<div class="track"><div class="fill '+(sets>=BAL_SETS?"ok":sets>0?"low":"")+'" style="width:'+Math.min(100, sets/BAL_SETS*100)+'%"></div></div></div>';
   });
   html += '</div><div class="warnpop" id="warnPop" role="status" hidden></div>';
 
@@ -2118,14 +2118,6 @@ function trainingDays(ws){
   S.sessions.forEach(function(x){ if(weekStartOf(x.date) === ws) seen[x.date] = 1; });
   return Object.keys(seen).length;
 }
-function weekLiftSets(ws){
-  var out = {squat:0, bench:0, deadlift:0};
-  S.sessions.forEach(function(x){
-    if(weekStartOf(x.date) !== ws) return;
-    Object.keys(x.lifts || {}).forEach(function(k){ out[k] += heavySetsOf(k, x.lifts[k]); });
-  });
-  return out;
-}
 
 /* 1 · 월간 달력 */
 function calendarHTML(){
@@ -2173,7 +2165,7 @@ function calendarHTML(){
 function weeklyBarsHTML(){
   var cur = weekStart(), dl = deloadWeeks(), weeks = [];
   for(var i = 7; i >= 0; i--) weeks.push(addDaysISO(cur, -7*i));
-  var data = weeks.map(weekLiftSets), vol = weeks.map(weekVolSets);
+  var data = weeks.map(function(x){ return weekSetsBy(heavySetsOf, x); }), vol = weeks.map(function(x){ return weekSetsBy(volSetsOf, x); });
   var W = 380, L = 70, R = 4, rowH = 58, top = 8, slot = (W-L-R)/8, bw = 14;
   var svg = '<svg class="wbars" viewBox="0 0 '+W+' '+(top + rowH*3 + 18)+'" role="img" aria-label="최근 8주 종목별 ≥80% 세트">';
   LIFT_ORDER.forEach(function(k, r){
