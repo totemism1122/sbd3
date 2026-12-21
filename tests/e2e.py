@@ -609,6 +609,32 @@ def test_edit_old_record_keeps_old_surplus(app):
     check(ss["o"]["lifts"]["squat"]["surplus"] == 0, f"예전 기록이 새 식으로 다시 계산됨: {ss['o']['lifts']['squat']}")
     check(ss["n"]["lifts"]["bench"]["surplus"] == -2, f"새 기록이 새 식으로 다시 계산되지 않음: {ss['n']['lifts']['bench']}")
 
+def test_week_shows_volume_sets_and_message(app):
+    vol = lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)
+    ss = [sess("a", "2026-10-05", {"squat": vol}), sess("b", "2026-10-06", {"bench": lift(85, 3, 2, back=[3, 3])})]
+    p = app.open("2026-10-07", state(sessions=ss))
+    t = app.week_text()
+    check("0 / 목표 4–6세트 · 볼륨 3" in t, f"스쿼트 볼륨 세트 표시가 없음: {t}")
+    check("· 볼륨" not in p.inner_text("#p-week .meter:has-text('벤치프레스')"), "볼륨 세트가 없는 종목에 볼륨 표시가 붙음")
+    p.click("[data-warn='squat']"); p.wait_for_timeout(60)
+    check("근력 세트가 목표(4세트)보다 적습니다. 볼륨 3세트는 따로 셉니다." in p.inner_text("#p-week"), "볼륨이 있는 종목의 '!' 문구가 다름")
+
+def test_volume_sets_exclude_heavy_counted(app):
+    # 예전 볼륨 기록: 탑세트 80%(≥80%로 셈) + 백오프 75% 2세트 → ≥80% 1 · 볼륨 2 (합 3 = 실제 세트 수)
+    old = {"weight": 112.5, "reps": 5, "rir": 2, "mode": "volume", "pct": 80, "backReps": [5, 5], "e1rm": 140}
+    ss = [sess("a", "2026-10-05", {"squat": old}), sess("b", "2026-10-06", {})]
+    app.open("2026-10-07", state(sessions=ss))
+    t = app.week_text()
+    check("1 / 목표 4–6세트 · 볼륨 2" in t, f"≥80%로 센 세트를 볼륨 세트로 또 세거나 빠뜨림: {t}")
+
+def test_log_bars_show_volume_sets(app):
+    vol = lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-05", {"squat": vol})]))
+    app.tab("log")
+    check(p.locator(".wbars .volbar").count() == 1, "주별 막대에 볼륨 세트 막대가 없음")
+    legend = p.locator(".card", has_text="주별 ≥80% 세트").locator(".legend").inner_text()
+    check("볼륨 세트" in legend and "디로드 주" in legend, f"범례에 '볼륨 세트'가 없거나 기존 항목이 빠짐: {legend}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
