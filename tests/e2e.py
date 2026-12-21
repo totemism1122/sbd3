@@ -215,7 +215,12 @@ def test_acc_new_name_matches_default_spelling(app):
 def test_cycle_reset(app):
     p = app.open("2026-10-14", state(anchor="2026-09-28", cycle=4))
     app.tab("week")
-    p.click("#cycleReset"); p.wait_for_timeout(60)
+    btn = p.locator("#p-week .blockcard > #cycleReset")
+    check(btn.count() == 1 and btn.inner_text().strip() == "" and btn.get_attribute("aria-label") == "사이클 초기화",
+          "사이클 초기화가 블록 카드의 아이콘 버튼이 아님")
+    cb, bb = p.locator("#p-week .blockcard").bounding_box(), btn.bounding_box()
+    check(bb["y"] - cb["y"] < 20 and (cb["x"] + cb["width"]) - (bb["x"] + bb["width"]) < 20, f"버튼이 카드 오른쪽 위 모서리에 있지 않음: {cb} {bb}")
+    btn.click(); p.wait_for_timeout(60)
     check(p.locator("#cycleConfirm").is_visible(), "사이클 초기화가 확인 없이 실행됨")
     p.click("#cycleNo"); p.wait_for_timeout(60)
     check(app.stored()["config"]["cycle"] == 4, "취소했는데 사이클이 바뀜")
@@ -274,6 +279,28 @@ def test_pr_popup_two_lifts_in_turn(app):
     check("벤치프레스, 한단계 위로!" in p.inner_text("#prCard"), "두 번째 팝업이 벤치프레스가 아님")
     p.click("#prOk"); p.wait_for_timeout(400)
     check(p.locator("#prCard").count() == 0, "팝업이 끝나지 않음")
+
+def test_pr_popup_motion(app):
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 4)
+    p.click("#saveSession"); p.wait_for_timeout(450)
+    n = p.inner_text("#prCard .prhead span")
+    check(n != "144 kg" and 140 <= float(n.split()[0]) < 144, f"무게가 지난 최고에서 올라가는 중이 아님: {n}")
+    check(p.locator("#prWrap .fxbit").count() > 0, "꽃가루가 없음")
+    check(float(p.eval_on_selector("#prCard", "e=>getComputedStyle(e).transform.split(',')[0].replace('matrix(','')")) != 1, "튀어 오르는 중이 아님")
+    p.wait_for_timeout(1700)
+    check(p.inner_text("#prCard .prhead span") == "144 kg", "무게가 새 기록에서 멈추지 않음")
+    check(float(p.eval_on_selector("#prCard .prchip", "e=>getComputedStyle(e).opacity")) == 1, "▲ 칩이 나타나지 않음")
+    check(p.locator("#prWrap .fxbit").count() == 0, "꽃가루가 남아 있음")
+
+def test_pr_popup_reduced_motion(app):
+    app.ctx.close()
+    app.ctx = app.browser.new_context(viewport={"width": 820, "height": 950}, reduced_motion="reduce")
+    app.page = app.ctx.new_page(); app.page.set_default_timeout(4000); app.page.on("pageerror", lambda e: app.errors.append(str(e)))
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 4)
+    p.click("#saveSession"); p.wait_for_timeout(250)
+    check(p.inner_text("#prCard .prhead span") == "144 kg" and p.locator(".fxbit").count() == 0, "동작 줄이기에서도 숫자·꽃가루가 움직임")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]
