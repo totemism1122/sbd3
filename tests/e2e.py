@@ -673,6 +673,14 @@ def test_warn_popover_closes_on_touch_outside(app):
     p.wait_for_timeout(60)
     check(not p.locator("#warnPop").is_visible(), "click 없이 바깥을 누르면 말풍선이 닫히지 않음")
 
+def test_high_target_rir_shortfall_does_not_lower_rm(app):
+    # 경고 날 근력 80% × 3 → 목표 여유 5. 4회 남았다고 적어도 기준 1RM은 내려가지 않음(하향 보정은 목표 여유 3회 이하일 때만)
+    p = app.open("2026-10-07", state())
+    app.readiness(1); app.start_workout(); app.pick("squat", "strength")
+    check("(5RIR)" in p.inner_text(".rx .setmeta"), f"전제: 목표 여유가 5가 아님: {p.inner_text('.rx .setmeta')}")
+    app.log_top("squat", 3, 4); app.save()
+    check(app.stored()["config"]["oneRM"]["squat"] == 140, f"목표 여유 5에서 4회 남김으로 기준 1RM이 내려감: {app.stored()['config']['oneRM']}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

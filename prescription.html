@@ -852,10 +852,11 @@ function warmupFor(rx){
   return res;
 }
 
-/* 목표보다 더 한 만큼(+)·덜 한 만큼(−). sfx 2(새 식)는 여유가 목표보다 적어도 뺌.
-   sfx가 없는 예전 기록은 여유 초과분만 더하던 예전 식 그대로. */
+/* 목표보다 더 한 만큼(+)·덜 한 만큼(−). sfx 2(새 식)는 여유가 목표보다 적으면 빼되, 목표 여유가 3회 이하일 때만
+   (4–5회 목표는 "5회 이상"까지만 고를 수 있어 내려가기만 하므로). sfx가 없는 예전 기록은 여유 초과분만 더하던 예전 식. */
 function surplusOf(reps, rir, tReps, tRir, sfx){
-  return (reps - tReps) + (sfx === 2 ? rir - tRir : Math.max(0, rir - tRir));
+  var d = rir - tRir;
+  return (reps - tReps) + (d > 0 || (sfx === 2 && tRir <= 3) ? d : 0);
 }
 function adjust(rx, reps, rir){
   var surplus = surplusOf(reps, rir, rx.topReps, 10 - rx.topRpe, 2);
