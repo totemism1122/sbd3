@@ -12,7 +12,7 @@
 
 ## 무엇을 만드는가
 
-피로도 설문 5문항(수면 시간·수면의 질·근육통/관절·스트레스·활력, 각 1–5점)으로 그날의 스쿼트·벤치프레스·데드리프트 무게와 세트를 처방하는 자기조절 근력 훈련 웹앱입니다. 설치형 웹앱(PWA)으로 **Cloudflare Pages**에 배포하고, Claude 앱 안의 아티팩트로도 같은 앱을 둡니다.
+피로도 설문 5문항(수면 시간·수면의 질·근육통/관절·스트레스·활력, 각 1–5점)으로 그날의 스쿼트·벤치프레스·데드리프트 무게와 세트를 처방하는 자기조절 근력 훈련 웹앱입니다. 설치형 웹앱(PWA)으로 **Cloudflare**(Workers & Pages의 `sbd3` 프로젝트)에 배포하고, Claude 앱 안의 아티팩트로도 같은 앱을 둡니다.
 
 ## 파일 구조
 
@@ -22,7 +22,7 @@
 | `build.py` | 원본 → `site/index.html` (메타·매니페스트·테마 전환·설치 버튼·서비스 워커 등록을 덧붙임) |
 | `site/` | Cloudflare에 올리는 폴더. `index.html`은 **생성물이므로 직접 고치지 않음** |
 | `site/sw.js` | 오프라인 캐시. 배포할 때마다 `VERSION`을 올림 |
-| `site/_headers` | Cloudflare Pages 응답 헤더(페이지·`sw.js`는 `no-cache`) |
+| `site/_headers` | Cloudflare 응답 헤더(페이지·`sw.js`는 `no-cache`) |
 | `tests/e2e.py` | Playwright 회귀 테스트 |
 | `tools/package.py` | 빌드 + `dist/rx3-site-<버전>.zip` 생성 |
 | `tools/make_artifact.py` | 원본 → `dist/artifact.html`(아티팩트용 전체 문서) |
@@ -99,12 +99,14 @@ python3 tools/make_artifact.py                     # 아티팩트용 dist/artifa
 
 **하지 않기로 한 것**: CSV 내보내기, 자동 백업 알림.
 
-## 배포 (Cloudflare Pages)
+## 배포 (Cloudflare)
 
-- 사용자는 Netlify에서 Cloudflare Pages로 옮기는 중입니다. 대시보드 **Workers & Pages → Create application → Get started → Drag and drop your files**로 `site` 폴더를 올리고, 이후에는 프로젝트의 **Create a new deployment**(Production)로 갱신합니다. 자세한 순서는 `docs/배포-Cloudflare.md`.
+- 사이트는 Cloudflare **Workers & Pages의 `sbd3` 프로젝트**입니다. Pages(`…pages.dev`)가 아니라 정적 파일만 올린 Worker이고, 주소는 `https://sbd3.<계정 이름>.workers.dev`입니다(대시보드에서 확인). Netlify에서 옮겨 왔습니다.
+- 갱신: 대시보드 **Workers & Pages → `sbd3` → 오른쪽 위 New deployment**에 `site` 폴더를 끌어다 놓습니다. 사용자가 직접 올립니다. 올린 뒤에는 사이트의 `/sw.js`에서 `VERSION`을, `/`가 로컬 `site/index.html`과 같은지를 확인합니다. 자세한 순서는 `docs/배포-Cloudflare.md`.
+- 대시보드는 Claude 앱의 내장 브라우저에서 로그인되지 않습니다. 대시보드를 봐야 하면 Claude in Chrome을 씁니다.
 - 기록은 주소(출처)마다 따로 저장되므로, 주소가 바뀌면 예전 앱에서 JSON 복사 → 새 앱에서 백업에서 복원이 필요합니다.
-- Cloudflare Pages는 `/index.html`을 `/`로 돌려보냅니다. 그래서 `sw.js`는 페이지를 `./` 열쇠 하나로만 캐시합니다. 이 부분을 바꾸면 오프라인 재실행을 꼭 확인하십시오.
-- Git 연동 자동 배포(GitHub 저장소 → Cloudflare Pages)로 바꾸려면, 빌드 명령 `python3 build.py`, 출력 폴더 `site`로 설정하면 됩니다. 아직 사용자가 정하지 않았습니다.
+- Cloudflare(`sbd3`)는 `/index.html`을 `/`로 돌려보냅니다(307). 그래서 `sw.js`는 페이지를 `./` 열쇠 하나로만 캐시합니다. 이 부분을 바꾸면 오프라인 재실행을 꼭 확인하십시오.
+- Git 연동 자동 배포는 아직 사용자가 정하지 않았습니다. Workers 프로젝트는 Pages와 설정 방법이 다르므로, 하게 되면 그때 Cloudflare 문서로 확인합니다.
 
 ## 아티팩트
 

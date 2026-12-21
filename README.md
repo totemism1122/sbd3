@@ -9,9 +9,9 @@
 
 기록은 이 기기의 브라우저에만 저장됩니다. 서버로 보내지 않습니다.
 
-## 배포 — Cloudflare Pages
+## 배포 — Cloudflare
 
-`site` 폴더가 사이트 전체입니다. Cloudflare 대시보드의 **Workers & Pages → Create application → Get started → Drag and drop your files**에 `site` 폴더를 끌어다 놓으면 `https://<프로젝트 이름>.pages.dev`로 열립니다. 새 버전은 프로젝트의 **Create a new deployment**로 올립니다.
+`site` 폴더가 사이트 전체입니다. Cloudflare 대시보드의 **Workers & Pages → Create application → Get started → Drag and drop your files**에 `site` 폴더를 끌어다 놓으면 `https://<프로젝트 이름>.<계정 이름>.workers.dev`로 열립니다. 새 버전은 프로젝트(`sbd3`)의 **New deployment**로 올립니다.
 
 자세한 순서와 다른 주소(예: Netlify)에서 기록을 옮기는 방법은 [docs/배포-Cloudflare.md](docs/배포-Cloudflare.md)에 있습니다.
 
