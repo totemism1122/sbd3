@@ -767,6 +767,19 @@ def test_lift_history_caps_rows(app):
     rows = d.locator(".hrow").all_inner_texts()
     check(len(rows) == 11 and "… 2회 더" in rows[-1], f"목록이 최근 10개 + '… n회 더'가 아님: {len(rows)} {rows[-1:]}")
 
+def test_total3_uses_best_e1rm(app):
+    ss = [sess("a", "2026-10-01", {"squat": lift(120, 3, 2)}),                                       # 140
+          sess("b", "2026-10-05", {"squat": lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)}),   # 143.5 — 뺌
+          sess("c", "2026-10-06", {"bench": lift(85, 3, 2)})]                                          # 99.2
+    p = app.open("2026-10-07", state(sessions=ss, rm={"squat": 100, "bench": 90, "deadlift": 170})); app.tab("log")
+    card = p.locator(".card", has=p.locator(".total3"))
+    check("종목별 최고 추정 1RM의 합입니다." in card.inner_text(), "3대 합 부제가 다름")
+    check(card.locator(".sum b").inner_text() == "239.2", f"3대 합이 최고 추정 1RM 합이 아님: {card.locator('.sum b').inner_text()}")
+    ones = [t.replace("\n", " ") for t in card.locator(".one").all_inner_texts()]
+    check(ones == ["140 스쿼트 10/1", "99.2 벤치 10/6", "– 데드"], f"종목별 값·날짜가 다름: {ones}")
+    p = app.open("2026-10-07", state(sessions=[])); app.tab("log")
+    check(p.locator(".total3 .sum b").inner_text() == "–", "기록이 없는데 3대 합에 숫자가 나옴")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

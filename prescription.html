@@ -2395,11 +2395,17 @@ function applySessionEdit(s, card){
 }
 
 function renderLog(){
-  var rm = S.config.oneRM;
-  var html = '<div class="card"><h2>3대 합</h2><p class="sub">현재 기준 1RM의 합계입니다. 실측 경기 기록이 아니라 이 앱이 관리하는 훈련용 기준값입니다.</p>'+
-    '<div class="total3"><div class="sum"><b>'+(rm.squat+rm.bench+rm.deadlift)+'</b><span>kg</span></div>'+
-    '<div class="lifts">'+LIFT_ORDER.map(function(k){
-      return '<div class="one"><b class="mono">'+rm[k]+'</b><span>'+LIFTS[k].name+'</span></div>';
+  /* 3대 합 — 종목별 최고 추정 1RM(같으면 나중 것)과 그 날짜. 기록이 없는 종목은 '–'로 두고 합에서 뺌 */
+  var bests = LIFT_ORDER.map(function(k){
+    return trendPts(k).reduce(function(a, p){ return !a || p.v >= a.v ? p : a; }, null);
+  });
+  var has = bests.filter(Boolean);
+  var total = has.length ? Math.round(has.reduce(function(a, p){ return a + p.v; }, 0) * 10) / 10 : '–';
+  var html = '<div class="card"><h2>3대 합</h2><p class="sub">종목별 최고 추정 1RM의 합입니다.</p>'+
+    '<div class="total3"><div class="sum"><b>'+total+'</b><span>kg</span></div>'+
+    '<div class="lifts">'+LIFT_ORDER.map(function(k, i){
+      var b = bests[i], nm = LIFTS[k].name.replace("프레스","").replace("리프트","");
+      return '<div class="one"><b class="mono">'+(b ? b.v : '–')+'</b><span>'+nm+(b ? ' '+(+b.d.slice(5,7))+'/'+(+b.d.slice(8)) : '')+'</span></div>';
     }).join("")+'</div></div></div>';
 
   html += calendarHTML() + weeklyBarsHTML();
