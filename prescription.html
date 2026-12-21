@@ -1707,7 +1707,8 @@ function bindToday(){
     if(err){ toast(err); return; }
     Object.keys(vals).forEach(function(k){ setRM(k, vals[k]); });
     S.config.rmSet = true; rmBox = {};
-    persist(); render(); toast("기준 무게를 저장했습니다");
+    persist(); render();
+    if(Object.keys(vals).length) toast("기준 무게를 저장했습니다");
   });
   root.querySelectorAll("[data-q]").forEach(function(b){
     b.addEventListener("click", function(){

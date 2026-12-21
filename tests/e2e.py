@@ -802,6 +802,15 @@ def test_session_edit_rir_labels_match_today(app):
     check(opts == ["0회 · 더는 못 함", "1회", "2회", "3회", "4회", "5회 이상"], f"세션 수정의 남은 여유 문구가 오늘 탭과 다름: {opts}")
     check(p.locator('[data-ef="rir"][data-lift="squat"]').input_value() == "0", "저장된 여유가 골라져 있지 않음")
 
+def test_setup_all_later_shows_no_saved_toast(app):
+    p = app.open("2026-10-07")
+    for k in ["squat", "bench", "deadlift"]: p.click(f'[data-rmhow="{k}"][data-v="later"]')
+    p.click("#rmSetupSave"); p.wait_for_timeout(60)
+    check("저장했습니다" not in p.locator("#toast").text_content(), "모두 나중에인데 저장했다고 알림")
+    p = app.open("2026-10-07", state(rm_set=False))
+    p.click('[data-rmhow="squat"][data-v="rm"]'); p.fill('[data-rmin="squat"][data-f="rm"]', "100"); p.click("#rmSetupSave"); p.wait_for_timeout(60)
+    check("기준 무게를 저장했습니다" in p.locator("#toast").text_content(), "기준 무게를 넣었는데 저장 알림이 없음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
