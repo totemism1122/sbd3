@@ -1,4 +1,4 @@
-# Cloudflare Pages 응답 헤더 — 새 배포가 바로 반영되도록 페이지·서비스 워커는 매번 확인합니다
+# Cloudflare 응답 헤더 — 새 배포가 바로 반영되도록 페이지·서비스 워커는 매번 확인합니다
 /
   Cache-Control: no-cache
 /index.html

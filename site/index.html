@@ -281,8 +281,9 @@ label.fld{display:flex; flex-direction:column; gap:5px; font-size:12px; color:va
 .hist > summary::-webkit-details-marker{display:none}
 .hist > summary::after{content:" ▾"}
 .hist[open] > summary::after{content:" ▴"}
-.hrow{white-space:nowrap; display:grid; grid-template-columns:78px 30px 1fr auto; gap:6px; font-size:12px; padding:5px 0; border-top:1px solid var(--line); align-items:baseline}
+.hrow{white-space:nowrap; display:grid; grid-template-columns:78px 30px minmax(0,1fr) auto; gap:6px; font-size:12px; padding:5px 0; border-top:1px solid var(--line); align-items:baseline}
 .hrow .m{font-size:11px; color:var(--ink-3)}
+.hrow .s{white-space:normal}
 .hrow .e{font-family:var(--f-mono); color:var(--ink-2)}
 .hrow.more span{grid-column:1/-1; font-size:11.5px; color:var(--ink-3)}
 .spark-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px}
@@ -364,7 +365,8 @@ button.cday:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .sc-edit{display:grid; gap:10px}
 .erow{display:grid; gap:6px}
 .erow > b{font-size:13px}
-.egrid{display:grid; grid-template-columns:1fr 1fr 2fr; gap:6px}
+.egrid{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.egrid .wide{grid-column:1/-1}
 .aset.edit{grid-template-columns:20px 1fr 12px 1fr}
 
 /* personal best popup */
@@ -393,6 +395,7 @@ button.cday:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .mcard p{margin:0; font-size:13.5px; color:var(--ink-2)}
 .mcard ul{margin:0; padding-left:18px; font-size:13.5px; display:grid; gap:4px}
 .mbtns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.mbtns .btn:only-child{grid-column:1/-1}
 
 /* rest timer */
 .rest{
@@ -1373,7 +1376,7 @@ function renderToday(){
   var info = tierFor(rt.total), tier = applyOverride(info.tier);
   if(accList === null) accList = recommendAcc(tier);
   var items = todayItems(tier), keys = items.map(function(it){ return it.key; });
-  var prog = items.reduce(function(a, it){ a.d += it.done; a.t += it.total; return a; }, {d:0, t:0});
+  var prog = items.reduce(function(a, it){ if(!it.ask){ a.d += it.done; a.t += it.total; } return a; }, {d:0, t:0});
   /* 펼칠 항목: 고른 항목 → 막 끝낸 항목이면 다음 미완료 → 없으면 첫 미완료 */
   var at = keys.indexOf(focus);
   if(at > -1 && advanceFrom === focus && items[at].complete){
@@ -1540,7 +1543,7 @@ function summaryHTML(){
   var html = '<div class="card sumcard" id="sumCard"><h2>세션 저장 완료</h2><p class="sub">'+(d.getMonth()+1)+'/'+d.getDate()+' · 피로도 '+TIER[x.tier].label+' '+x.score+'</p>'+
     '<div class="tiles">'+tile(x.sets, '총 세트')+tile(x.heavy, '≥80% 세트')+
     (e ? tile(e.d === null ? e.v : (e.d >= 0 ? '+' : '')+e.d, LIFTS[e.k].name.replace("프레스","").replace("리프트","")+' 추정 1RM'+(e.d === null ? '' : ' 변화'), e.d > 0 ? 'up' : '')
-       : tile(x.acc, '보조운동'))+'</div><h3 class="sumh">이번 주 목표</h3>';
+       : x.vol && !x.acc ? tile(x.vol, '볼륨 세트') : tile(x.acc, '보조운동'))+'</div><h3 class="sumh">이번 주 목표</h3>';
   LIFT_ORDER.forEach(function(k){
     var t = WEEK_TARGET[k], v = x.week[k] || 0;
     html += '<div class="meter"><div class="meter-head"><b>'+LIFTS[k].name+'</b><span class="v">'+v+' / '+t[0]+'–'+t[1]+'</span></div>'+
@@ -1739,7 +1742,8 @@ function bindToday(){
     if(err){ toast(err); return; }
     Object.keys(vals).forEach(function(k){ setRM(k, vals[k]); });
     S.config.rmSet = true; rmBox = {};
-    persist(); render(); toast("기준 무게를 저장했습니다");
+    persist(); render();
+    if(Object.keys(vals).length) toast("기준 무게를 저장했습니다");
   });
   root.querySelectorAll("[data-q]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -1904,13 +1908,21 @@ function pendingInputs(){
   });
   return out;
 }
+/* 저장하면 남을 세트가 있는지 — 확정한 탑세트·완료한 경량 세트·✓한 보조운동 */
+function hasConfirmed(){
+  return LIFT_ORDER.some(function(k){
+    var lg = todayLog[k] || {};
+    return picked[k] && (picked[k] === "light" ? lg.setsDone > 0 : lg.reps != null);
+  }) || (accList || []).some(function(a){ return accKey(a.name) && a.sets.some(function(x){ return x.done; }); });
+}
 function saveSession(force){
   var rt = readinessTotal();
   if(rt.answered < 5){ toast("피로도 5문항을 먼저 입력하세요"); return; }
   var pend = force ? [] : pendingInputs();
   if(pend.length){
-    askModal({id:"saveConfirm", title:"기록되지 않는 항목", html:'<ul><li>'+pend.join('</li><li>')+'</li></ul>',
-              yes:"그대로 저장", yesId:"saveAnyway", no:"돌아가기", noId:"saveBack", onYes:function(){ saveSession(true); }});
+    var ok = hasConfirmed();
+    askModal({id:"saveConfirm", title:ok ? "기록되지 않는 항목" : "기록할 세트가 없습니다", html:'<ul><li>'+pend.join('</li><li>')+'</li></ul>',
+              yes:ok && "그대로 저장", yesId:"saveAnyway", no:"돌아가기", noId:"saveBack", onYes:function(){ saveSession(true); }});
     return;
   }
   var chosen = LIFT_ORDER.filter(function(k){ return picked[k]; });
@@ -1959,7 +1971,8 @@ function saveSession(force){
     var l = lifts[k]; return a + (!l ? 0 : l.mode === "light" ? (l.setsDone || 0) : 1 + l.backReps.length);
   }, 0) + acc.reduce(function(a, x){ return a + x.sets.length; }, 0);
   resetToday();
-  summary = {date:rec.date, tier:tier, score:rt.total, sets:nSets, heavy:sessionHeavySets(rec), e1:e1, acc:acc.length, week:weekHeavySets(), prs:prs};
+  var vol = LIFT_ORDER.reduce(function(a, k){ return a + volSetsOf(k, lifts[k]); }, 0);
+  summary = {date:rec.date, tier:tier, score:rt.total, sets:nSets, heavy:sessionHeavySets(rec), vol:vol, e1:e1, acc:acc.length, week:weekHeavySets(), prs:prs};
   prShown = 0;
   persist(); render(); window.scrollTo(0, 0);
 }
@@ -2248,7 +2261,7 @@ function histHTML(lift){
     var sets = l.mode === "light" ? l.weight+'×'+l.reps+' ×'+(l.setsDone || 0)
       : l.weight+'×'+l.reps+' @'+l.rir+((l.backReps || []).length ? ' · '+l.backReps.join('·') : '');
     return '<div class="hrow"><span class="mono">'+s.date.slice(5).replace("-", "/")+' ('+DOW[(d.getDay()+6)%7]+')</span>'+
-      '<span class="m">'+(l.mode === "light" ? "경량" : MODES[l.mode].label)+'</span><span class="mono">'+sets+'</span>'+
+      '<span class="m">'+(l.mode === "light" ? "경량" : MODES[l.mode].label)+'</span><span class="mono s">'+sets+'</span>'+
       '<span class="e">'+(trendRec(l) ? l.e1rm : '–')+'</span></div>';
   }).join("");
   if(rows.length > HIST_MAX) html += '<div class="hrow more"><span>… '+(rows.length - HIST_MAX)+'회 더</span></div>';
@@ -2385,8 +2398,8 @@ function sessionEditHTML(s){
     }
     html += '<div class="erow"><b>'+LIFTS[k].name+' · 탑세트 '+l.weight+'kg</b><div class="egrid">'+
       '<label class="fld">반복<input type="number" min="1" max="20" data-ef="reps" data-lift="'+k+'" value="'+l.reps+'"></label>'+
-      '<label class="fld">RIR<select data-ef="rir" data-lift="'+k+'">'+[0,1,2,3,4,5].map(function(v){ return '<option value="'+v+'"'+(+l.rir===v?' selected':'')+'>'+v+'회</option>'; }).join("")+'</select></label>'+
-      '<label class="fld">백오프 반복 (쉼표)<input type="text" inputmode="numeric" data-ef="back" data-lift="'+k+'" value="'+(l.backReps || []).join(', ')+'" placeholder="'+
+      '<label class="fld">RIR<select data-ef="rir" data-lift="'+k+'">'+RIR_OPTS.map(function(o){ return '<option value="'+o[0]+'"'+(+l.rir===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label>'+
+      '<label class="fld wide">백오프 반복 (쉼표)<input type="text" inputmode="numeric" data-ef="back" data-lift="'+k+'" value="'+(l.backReps || []).join(', ')+'" placeholder="'+
         (Array.isArray(l.backReps) ? '예: 3, 3, 3' : '예전 기록 · 비우면 그대로')+'"></label></div></div>';
   });
   (s.acc || []).forEach(function(a, ai){
@@ -2571,7 +2584,7 @@ function applyBackup(o){
   Object.keys(o.config).forEach(function(k){ cfg[k] = o.config[k]; });
   S = migrate({v:3, updatedAt:0, config:cfg, sessions:JSON.parse(JSON.stringify(o.sessions)), draft:null});
   S.sessions.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
-  resetToday(); persist();
+  resetToday(); rmBox = {}; persist();
 }
 
 function renderSettings(){
@@ -2745,7 +2758,7 @@ function renderSettings(){
     askModal({id:"resetConfirm", title:"전체 초기화", html:'<p>세션 <b>'+n+'건</b>과 기준 1RM이 모두 지워집니다.</p>',
               yes:"초기화", yesId:"resetYes", no:"취소", noId:"resetNo", onYes:function(){
       S = JSON.parse(JSON.stringify(DEFAULT)); S.sessions = seedSessions(); S.config.deloadAnchor = weekStart();
-      resetToday(); persist(); render(); toast("초기화했습니다");
+      resetToday(); rmBox = {}; persist(); render(); toast("초기화했습니다");
     }});
   });
 }
@@ -2757,12 +2770,12 @@ function askModal(o){
   closeModal();
   el("modalRoot").innerHTML = '<div class="mwrap" id="modalWrap"><div class="mcard" id="'+o.id+'" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
     '<b class="mt" id="modalTitle">'+o.title+'</b>'+(o.html || '')+
-    '<div class="mbtns"><button type="button" class="btn" id="'+o.yesId+'">'+o.yes+'</button>'+
+    '<div class="mbtns">'+(o.yes ? '<button type="button" class="btn" id="'+o.yesId+'">'+o.yes+'</button>' : '')+
     '<button type="button" class="btn primary" id="'+o.noId+'">'+o.no+'</button></div></div></div>';
   var wrap = el("modalWrap"), used = false;
   wrap.addEventListener("click", function(e){ if(e.target === wrap) closeModal(); });
   el(o.noId).addEventListener("click", closeModal);
-  el(o.yesId).addEventListener("click", function(){
+  if(o.yes) el(o.yesId).addEventListener("click", function(){
     if(used) return; used = true;
     closeModal(); o.onYes();
   });
