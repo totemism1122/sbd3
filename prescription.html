@@ -1299,7 +1299,7 @@ function renderToday(){
   }
 
   items.forEach(function(it){
-    if(it.key === focus){ html += it.kind === "acc" ? accCardHTML() : liftCardHTML(it.key, it.rx, tier); return; }
+    if(it.key === focus){ html += it.kind === "acc" ? accCardHTML() : (it.ask ? rmAskCardHTML(it.key) : liftCardHTML(it.key, it.rx, tier)); return; }
     html += '<button type="button" class="rxrow'+(it.complete && !it.empty ? ' done' : '')+'" data-focus="'+it.key+'"><b>'+it.label+'</b>'+
       '<span class="v">'+it.value+'</span><span class="st">'+(it.empty ? '+ 추가' : it.complete ? '완료 ✓' : it.done ? it.done+' / '+it.total : '대기')+'</span></button>';
   });
@@ -1317,7 +1317,9 @@ function todayItems(tier){
   LIFT_ORDER.forEach(function(k){
     if(!picked[k]) return;
     var rx = prescribe(k, picked[k], tier), lg = todayLog[k] || {}, it = {key:k, kind:rx.kind, rx:rx, label:LIFTS[k].name};
-    if(rx.kind === "light"){
+    if(!S.config.rmKnown[k]){        /* 기준 무게를 아직 안 정함 — 카드 안에서 정한 뒤 처방 */
+      it.ask = true; it.done = 0; it.total = 1; it.value = "—";
+    }else if(rx.kind === "light"){
       it.done = Math.min(lg.setsDone || 0, rx.sets); it.total = rx.sets; it.value = rx.weight+'kg × '+rx.reps;
     }else{
       var backs = (lg.back || []).filter(function(v){ return v !== "" && v != null && +v > 0; }).length;
@@ -1346,7 +1348,7 @@ function nextHint(items){
   var order = items.slice(at).concat(items.slice(0, at));
   for(var i = 0; i < order.length; i++){
     var it = order[i];
-    if(it.complete) continue;
+    if(it.complete || it.ask) continue;
     if(it.kind === "acc"){
       for(var a = 0; a < accList.length; a++){
         var x = accList[a].sets.filter(function(y){ return !y.done; })[0];
@@ -1438,6 +1440,11 @@ function summaryHTML(){
   return html + '<button class="btn primary block" id="nextSession" style="margin-top:14px">다음 세션 준비</button></div>';
 }
 
+function rmAskCardHTML(k){
+  return '<article class="rx" data-rmask="'+k+'"><div class="rx-head"><h3>'+esc(LIFTS[k].name)+'</h3>'+
+    '<span class="badge">'+MODES[picked[k]].label+'</span></div><div class="rx-body" style="display:grid;gap:10px">'+
+    rmEntryHTML(k, false)+'<button class="btn primary block" data-rmsave="'+k+'">저장</button></div></article>';
+}
 function liftCardHTML(k, rx, tier){
   var L = LIFTS[k];
   var stripe = tier==="green"?"var(--good)":tier==="amber"?"var(--warn)":tier==="red"?"var(--crit)":"var(--accent)";
@@ -1601,6 +1608,15 @@ function bindRmEntry(root, rerender){
 function bindToday(){
   var root = el("p-today");
   bindRmEntry(root, renderToday);
+  root.querySelectorAll("[data-rmsave]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var k = b.getAttribute("data-rmsave"), v = rmValueFor(k);
+      if(!v){ toast(LIFTS[k].name+": 1RM이나 최근 세트를 고르세요"); return; }
+      if(v.error){ toast(v.error); return; }
+      setRM(k, v.kg); delete rmBox[k];
+      persist(); render();
+    });
+  });
   var rmSave = el("rmSetupSave");
   if(rmSave) rmSave.addEventListener("click", function(){
     var vals = {}, err = null;
@@ -1895,7 +1911,7 @@ function renderWeek(){
   if(recent.length === 3 && recent.every(function(s){ return s.tier === "red"; }))
     flag("week", "crit", "최근 3세션이 모두 <b>경고</b> 등급입니다. 다음 한 주는 디로드를 권합니다.");
   if(!dl && days >= 2) LIFT_ORDER.forEach(function(k){
-    if((w[k]||0) < WEEK_TARGET[k][0])
+    if(S.config.rmKnown[k] && (w[k]||0) < WEEK_TARGET[k][0])
       flag(k, "warn", LIFTS[k].name+"의 ≥80% 세트가 목표("+WEEK_TARGET[k][0]+"세트)에 못 미칩니다. 다음 세션에서 이 종목을 근력형으로 넣거나, 보조운동으로 보강하세요.");
   });
 
@@ -2502,7 +2518,7 @@ function renderSettings(){
       }).join("")+'</div>';
     out.querySelectorAll("[data-set1rm]").forEach(function(b){
       b.addEventListener("click", function(){
-        S.config.oneRM[b.getAttribute("data-set1rm")] = Math.round(v*2)/2;
+        setRM(b.getAttribute("data-set1rm"), v);
         persist(); render();
         document.querySelector('.tab[data-tab="set"]').click();
         toast(LIFTS[b.getAttribute("data-set1rm")].name+" 기준 1RM을 "+Math.round(v*2)/2+"kg으로 설정했습니다");
@@ -2515,7 +2531,7 @@ function renderSettings(){
   el("p-set").querySelectorAll("[data-rm]").forEach(function(i){
     i.addEventListener("change", function(){
       var v = parseFloat(i.value);
-      if(!isNaN(v) && v >= 20){ S.config.oneRM[i.getAttribute("data-rm")] = Math.round(v*2)/2; persist(); render(); toast("1RM을 저장했습니다"); }
+      if(!isNaN(v) && v >= 20){ setRM(i.getAttribute("data-rm"), v); persist(); render(); toast("1RM을 저장했습니다"); }
     });
   });
   el("p-set").querySelectorAll("[data-cfg]").forEach(function(i){

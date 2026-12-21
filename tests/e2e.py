@@ -473,6 +473,23 @@ def test_reset_all_returns_setup_card(app):
     app.tab("today")
     check(p.locator("#rmSetup").count() == 1 and app.stored()["config"]["rmSet"] is False, "전체 초기화 후 새 사용자 상태가 아님")
 
+def test_unknown_lift_asks_inside_card(app):
+    p = app.open("2026-10-07", state(known={"squat": True, "bench": True, "deadlift": False}))
+    app.readiness(4); app.start_workout(); app.pick("deadlift", "light"); app.focus("deadlift")
+    check(p.locator("[data-rmask='deadlift']").count() == 1 and p.locator("[data-lightdone='deadlift']").count() == 0, "기준 무게 없는 종목에 처방이 나옴")
+    p.click('[data-rmhow="deadlift"][data-v="rm"]'); p.fill('[data-rmin="deadlift"][data-f="rm"]', "180")
+    p.click("[data-rmsave='deadlift']"); p.wait_for_timeout(80)
+    c = app.stored()["config"]
+    check(c["oneRM"]["deadlift"] == 180 and c["rmKnown"]["deadlift"] and p.locator("[data-lightdone='deadlift']").count() == 1, f"카드 안 입력 후 처방이 나오지 않음: {c}")
+
+def test_settings_rm_marks_known_and_week_skips_unknown(app):
+    ss = [sess("a", "2026-10-05", {"squat": lift(120, 3, 2)}), sess("b", "2026-10-06", {"squat": lift(120, 3, 2)})]
+    p = app.open("2026-10-07", state(sessions=ss, known={"squat": True, "bench": False, "deadlift": True}))
+    app.tab("week")
+    check(p.locator("[data-warn='bench']").count() == 0 and p.locator("[data-warn='deadlift']").count() == 1, "기준 무게 없는 종목에 주간 '!'가 붙음")
+    app.tab("set"); p.fill('[data-rm="bench"]', "90"); p.dispatch_event('[data-rm="bench"]', "change"); p.wait_for_timeout(80)
+    check(app.stored()["config"]["rmKnown"]["bench"] is True, "설정 탭에서 1RM을 넣었는데 rmKnown이 거짓")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
