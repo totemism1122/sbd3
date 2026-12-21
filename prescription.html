@@ -1434,14 +1434,13 @@ function nextHint(items){
   return "";
 }
 /* 오늘 기록이 그 종목의 지금까지 최고 추정 1RM을 넘었는지 — 저장 전에 부릅니다.
-   반복+여유가 8을 넘으면 추정 오차가 커서, 경량·첫 기록은 비교할 것이 없어서 제외합니다. */
+   오늘 기록·비교 대상 모두 trendRec 규칙(고반복 볼륨·경량 제외), 첫 기록은 비교할 것이 없어서 제외합니다. */
 function personalBests(lifts){
   var out = [];
   LIFT_ORDER.forEach(function(k){
     var l = lifts[k];
-    if(!l || !l.e1rm || l.mode === "light" || l.reps + l.rir > 8) return;
-    var hist = S.sessions.filter(function(s){ return s.lifts && s.lifts[k] && s.lifts[k].e1rm; })
-      .map(function(s){ return {d:s.date, v:s.lifts[k].e1rm}; });
+    if(!trendRec(l)) return;
+    var hist = trendPts(k);
     if(!hist.length) return;
     var best = hist.reduce(function(a, b){ return b.v >= a.v ? b : a; });
     if(l.e1rm <= best.v) return;
@@ -1906,8 +1905,8 @@ function saveSession(force){
   if(!any && !acc.length){ toast("3대 탑세트나 완료한 보조운동 세트가 하나는 있어야 합니다"); return; }
 
   if(S.sessions.some(function(s){ return s.example; })) S.sessions = S.sessions.filter(function(s){ return !s.example; });
-  var e1 = LIFT_ORDER.filter(function(k){ return lifts[k] && lifts[k].e1rm; }).map(function(k){
-    var prev = lastFor(k), pv = prev && prev.l.e1rm;
+  var e1 = LIFT_ORDER.filter(function(k){ return trendRec(lifts[k]); }).map(function(k){
+    var hist = trendPts(k), pv = hist.length && hist[hist.length-1].v;
     return {k:k, v:lifts[k].e1rm, d: pv ? Math.round((lifts[k].e1rm - pv) * 10) / 10 : null};
   });
   var prs = personalBests(lifts);

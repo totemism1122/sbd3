@@ -274,12 +274,10 @@ def test_pr_popup_conditions(app):
     p = app.open("2026-10-07", state(sessions=pr_hist()))
     app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 1); app.save()
     check(p.locator("#prCard").count() == 0, "최고 기록을 못 넘었는데 팝업이 뜸")
-    # 반복+여유가 8을 넘으면 추정치가 부정확하므로 띄우지 않음
+    # 볼륨 기록은 반복+여유가 8을 넘으면 추정치가 부정확하므로 띄우지 않음 (105×8 @4 → 147, 근력이면 140을 넘음)
     p = app.open("2026-10-07", state(sessions=pr_hist()))
-    app.readiness(5); app.start_workout(); app.pick("squat", "strength")
-    p.fill('[data-log="squat"][data-f="reps"]', "7"); p.select_option('[data-log="squat"][data-f="rir"]', "2")
-    p.click('[data-apply="squat"]'); p.wait_for_timeout(60); app.save()
-    check(p.locator("#prCard").count() == 0, "반복+여유가 8을 넘는데 팝업이 뜸")
+    app.readiness(5); app.start_workout(); app.pick("squat", "volume"); app.log_top("squat", 8, 4); app.save()
+    check(p.locator("#prCard").count() == 0, "볼륨 기록의 반복+여유가 8을 넘는데 팝업이 뜸")
     # 첫 기록은 비교 대상이 없으므로 띄우지 않음
     p = app.open("2026-10-07", state())
     app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 5); app.save()
@@ -724,6 +722,25 @@ def test_stall_ignores_high_rep_best(app):
               [("2026-09-08", 117.5), ("2026-09-15", 118.5), ("2026-09-22", 120), ("2026-09-29", 121)])]
     p = app.open("2026-10-07", state(sessions=ss)); app.tab("log")
     check("넘지 못했습니다" not in p.inner_text("#p-log"), "볼륨 기록의 추정치 때문에 정체 경고가 뜸")
+
+def test_summary_e1_ignores_high_rep(app):
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-05", {"squat": lift(120, 3, 2)})]))
+    app.readiness(4); app.start_workout(); app.pick("squat", "volume"); app.log_top("squat", 8); app.save()   # 8회 + 여유 2 > 8
+    check("추정 1RM" not in p.inner_text("#sumCard"), "반복+여유 > 8인 볼륨 기록으로 요약에 추정 1RM 변화가 나옴")
+
+def test_pr_compares_with_trend_best(app):
+    vol = lift(105, 8, 3, mode="volume", back=[8, 8], pct=75)                     # e1 143.5 — 비교에서 뺌
+    ss = [sess("v", "2026-10-01", {"squat": vol}), sess("s", "2026-10-05", {"squat": lift(117.5, 3, 2)})]   # e1 137.1
+    p = app.open("2026-10-07", state(sessions=ss))
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 3, 2); app.save()   # 120×3@2 = 140
+    check(p.locator("#prCard").count() == 1 and "지난 최고 137.1 kg" in p.inner_text("#prCard"),
+          "최고 기록 비교에 볼륨 기록의 추정치가 섞임")
+
+def test_pr_strength_overshoot_counts(app):
+    # 근력 모드는 반복+여유가 8을 넘어도 오늘 기록을 판정함 (120×7 @2 → e1 156)
+    p = app.open("2026-10-07", state(sessions=pr_hist()))
+    app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 7, 2); app.save()
+    check(p.locator("#prCard").count() == 1, "근력 모드인데 반복+여유가 8을 넘었다고 최고 기록 카드가 안 뜸")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]
