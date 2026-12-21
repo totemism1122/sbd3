@@ -392,6 +392,15 @@ def test_save_warns_touched_acc_and_escapes_name(app):
     t = p.inner_text("#saveConfirm")
     check('<b>x" — ✓ 없음' in t and p.locator("#saveConfirm li b").count() == 0, f"보조운동 확인 목록이 틀리거나 이름이 HTML로 해석됨: {t}")
 
+def test_typed_top_reps_survive_switching_item(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.pick("bench", "strength")
+    app.focus("squat"); p.fill('[data-log="squat"][data-f="reps"]', "3")
+    app.focus("bench"); app.focus("squat")
+    check(p.locator('[data-log="squat"][data-f="reps"]').input_value() == "3", "다른 항목을 펼쳤다 오면 적은 반복수가 사라짐")
+    app.focus("bench"); app.log_top("bench", 3); app.save()
+    check(p.locator("#saveConfirm").count() == 1 and "스쿼트 탑세트" in p.inner_text("#saveConfirm"), "접힌 카드에 적어 둔 탑세트를 묻지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

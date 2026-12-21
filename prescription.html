@@ -572,6 +572,7 @@ var restHint = "";           // 휴식 바에 띄울 '다음 세트' 안내
 var summary = null;          // 세션 저장 직후 요약
 var prShown = 0;             // 요약 화면에서 이미 확인한 최고 기록 팝업 수
 var todayLog = {};
+var typedReps = {};          // 적었지만 [수행 완료]를 아직 누르지 않은 탑세트 반복수 — 카드를 접었다 펴도 남김
 var accList = null;          // null = 아직 추천 안 만듦
 var db = null, dbReady = false;
 var calc = {w:"", r:"", rir:"2"};
@@ -650,7 +651,7 @@ function resetToday(){
   S.draft = null;
   readiness = {sleepDur:null, sleepQual:null, soreness:null, stress:null, energy:null};
   picked = {squat:null, bench:null, deadlift:null};
-  todayLog = {}; accList = null; started = false; focus = null; summary = null;
+  todayLog = {}; typedReps = {}; accList = null; started = false; focus = null; summary = null;
   delete openDetails.pick;
   restClear(); syncWakeLock();
 }
@@ -1472,7 +1473,7 @@ function liftCardHTML(k, rx, tier){
     }
 
     html += '<hr class="hr"><div class="logrow">'+
-      '<label class="fld">탑세트 실제 반복수<input type="number" inputmode="numeric" min="0" max="20" data-log="'+k+'" data-f="reps" value="'+(lg&&lg.reps!=null?lg.reps:"")+'" placeholder="'+rx.topReps+'"></label>'+
+      '<label class="fld">탑세트 실제 반복수<input type="number" inputmode="numeric" min="0" max="20" data-log="'+k+'" data-f="reps" value="'+(lg&&lg.reps!=null?lg.reps:esc(typedReps[k]||""))+'" placeholder="'+rx.topReps+'"></label>'+
       '<label class="fld">끝냈을 때 남은 여유(RIR)<select data-log="'+k+'" data-f="rir">'+
       [0,1,2,3,4,5].map(function(v){ return '<option value="'+v+'"'+(lg&&lg.rir===v?" selected":(!lg&&v===reserve?" selected":""))+'>'+v+'회</option>'; }).join("")+
       '</select></label><button class="btn big primary" data-apply="'+k+'" data-rest="'+rx.rest+'" data-restlabel="'+esc(L.name)+' 탑세트 후">수행 완료</button></div>';
@@ -1543,10 +1544,13 @@ function bindToday(){
       openDetails.pick = true;      /* 고르는 동안은 펼쳐 둠 */
       if(!Object.keys(todayLog).length && !(accList || []).some(function(a){ return a.sets.some(function(x){ return x.done; }); })) focus = null;
       picked[k] = m || null;
-      if(!m) delete todayLog[k];
+      if(!m){ delete todayLog[k]; delete typedReps[k]; }
       if(!(accList || []).some(function(a){ return a.sets.some(function(x){ return x.done; }); })) accList = null;   /* 완료한 세트가 있으면 추천을 다시 만들지 않음 */
       saveDraft(); renderToday();
     });
+  });
+  root.querySelectorAll('[data-log][data-f="reps"]').forEach(function(inp){
+    inp.addEventListener("input", function(){ typedReps[inp.getAttribute("data-log")] = inp.value; });
   });
   root.querySelectorAll("[data-apply]").forEach(function(b){
     b.addEventListener("click", function(){
@@ -1666,8 +1670,7 @@ function pendingInputs(){
   LIFT_ORDER.forEach(function(k){
     var lg = todayLog[k] || {};
     if(!picked[k] || lg.reps != null) return;
-    var inp = el("p-today").querySelector('[data-log="'+k+'"][data-f="reps"]');
-    if((inp && inp.value !== "") || (lg.back || []).some(function(v){ return +v > 0; }))
+    if((typedReps[k] || "") !== "" || (lg.back || []).some(function(v){ return +v > 0; }))
       out.push(esc(LIFTS[k].name)+' 탑세트 — [수행 완료] 안 누름');
   });
   (accList || []).forEach(function(a){
