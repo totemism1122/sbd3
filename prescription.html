@@ -2549,7 +2549,7 @@ function applyBackup(o){
   Object.keys(o.config).forEach(function(k){ cfg[k] = o.config[k]; });
   S = migrate({v:3, updatedAt:0, config:cfg, sessions:JSON.parse(JSON.stringify(o.sessions)), draft:null});
   S.sessions.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
-  resetToday(); persist();
+  resetToday(); rmBox = {}; persist();
 }
 
 function renderSettings(){
@@ -2723,7 +2723,7 @@ function renderSettings(){
     askModal({id:"resetConfirm", title:"전체 초기화", html:'<p>세션 <b>'+n+'건</b>과 기준 1RM이 모두 지워집니다.</p>',
               yes:"초기화", yesId:"resetYes", no:"취소", noId:"resetNo", onYes:function(){
       S = JSON.parse(JSON.stringify(DEFAULT)); S.sessions = seedSessions(); S.config.deloadAnchor = weekStart();
-      resetToday(); persist(); render(); toast("초기화했습니다");
+      resetToday(); rmBox = {}; persist(); render(); toast("초기화했습니다");
     }});
   });
 }

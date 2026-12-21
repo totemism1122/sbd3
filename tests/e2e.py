@@ -830,6 +830,21 @@ def test_save_with_nothing_confirmed_says_so_at_once(app):
     p.click("#saveBack"); p.wait_for_timeout(60)
     check(p.locator("#modalWrap").count() == 0 and len(app.stored()["sessions"]) == 0, "돌아가기로 닫히지 않음")
 
+def test_reset_and_restore_clear_rm_inputs(app):
+    for how in ["reset", "restore"]:
+        p = app.open("2026-10-07", state(rm_set=False))
+        p.click('[data-rmhow="squat"][data-v="rm"]'); p.fill('[data-rmin="squat"][data-f="rm"]', "123")
+        app.tab("set"); p.locator("#p-set details[data-key='data'] summary").click(); p.wait_for_timeout(60)
+        if how == "reset":
+            p.click("#resetAll"); p.wait_for_timeout(60); p.click("#resetYes")
+        else:
+            bk = state(rm_set=False)
+            p.fill("#restoreIn", json.dumps({"config": bk["config"], "sessions": []}))
+            p.click("#restoreCheck"); p.wait_for_timeout(60); p.click("#restoreApply")
+        p.wait_for_timeout(100); app.tab("today")
+        check(p.locator("#rmSetup").count() == 1, f"{how}: 기준 무게 카드가 없음")
+        check(p.locator('[data-rmhow][aria-pressed="true"]').count() == 0 and p.locator("[data-rmin]").count() == 0, f"{how}: 예전에 적던 값이 남음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
