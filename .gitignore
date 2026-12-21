@@ -2,4 +2,6 @@
 __pycache__/
 *.pyc
 shots/
-artifact.html
+dist/
+mockups/fx/
+.DS_Store

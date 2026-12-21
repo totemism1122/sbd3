@@ -31,7 +31,7 @@
 
 ## 5. 앱을 고쳐서 다시 올릴 때
 
-1. `site/index.html`을 수정합니다.
+1. `site/index.html`을 수정합니다. (저장소에서 Claude와 작업할 때는 원본 `prescription.html`을 고치고 `python3 build.py`로 만듭니다.)
 2. **`site/sw.js` 첫 부분의 `const VERSION = "v15";` 숫자를 올립니다.** 빼먹으면 이미 설치한 폰에 옛 화면이 남을 수 있습니다.
 3. 2번(새 버전으로 바꿀 때) 순서대로 올립니다.
 

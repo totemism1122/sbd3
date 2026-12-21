@@ -1,9 +1,9 @@
 import sys, time, json, subprocess, pathlib
-sys.path.insert(0, "/home/claude/work/tests")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "tests"))
 from e2e import App, state, pr_hist
 from fx_variants import FX
 from playwright.sync_api import sync_playwright
-OUT = pathlib.Path("fx"); OUT.mkdir(exist_ok=True)
+OUT = pathlib.Path(__file__).resolve().parent / "fx"; OUT.mkdir(exist_ok=True)
 clips = []
 with sync_playwright() as pw:
     b = pw.chromium.launch()

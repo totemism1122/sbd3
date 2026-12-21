@@ -1,7 +1,8 @@
-import json, subprocess, numpy as np
+import json, subprocess, pathlib, os, numpy as np
+os.chdir(pathlib.Path(__file__).resolve().parent)
 from PIL import Image
 clips = json.load(open("fx/clips.json"))
-font = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+font = os.environ.get("KFONT", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")   # 한글 굵은 글꼴 경로
 starts=[]
 for n,v,t in clips:
     raw = subprocess.run(["ffmpeg","-loglevel","error","-i",v,"-vf","fps=60,scale=78:144","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout
