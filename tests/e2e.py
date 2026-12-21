@@ -116,7 +116,7 @@ def test_cancel_workout(app):
     p = app.open("2026-10-07", state())
     app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 3)
     p.click("#cancelWorkout"); p.wait_for_timeout(60)
-    check(p.locator("#cancelConfirm").is_visible(), "기록한 세트가 있는데 확인 없이 취소됨")
+    check(p.locator("#modalWrap #cancelConfirm").is_visible(), "기록한 세트가 있는데 확인 모달 없이 취소됨")
     p.click("#cancelYes"); p.wait_for_timeout(500)
     check(p.locator("[data-q]").count() == 25 and len(app.stored()["sessions"]) == 0, "취소 후 처음으로 돌아가지 않음")
 
@@ -306,6 +306,21 @@ def test_pr_popup_reduced_motion(app):
     app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 4)
     p.click("#saveSession"); p.wait_for_timeout(250)
     check(p.inner_text("#prCard .prhead span") == "144 kg" and p.locator(".fxbit").count() == 0, "동작 줄이기에서도 숫자·꽃가루가 움직임")
+
+# ───────────────────────── v15 · 기록 보호 ─────────────────────────
+def test_modal_escape_and_backdrop_cancel(app):
+    p = app.open("2026-10-14", state(anchor="2026-09-28", cycle=4))
+    app.tab("week")
+    p.click("#cycleReset"); p.wait_for_timeout(60)
+    check(p.locator("#modalWrap #cycleConfirm").is_visible(), "사이클 초기화 확인이 모달로 뜨지 않음")
+    check(p.evaluate("document.activeElement.id") == "cycleNo", "처음 초점이 취소 버튼이 아님")
+    p.keyboard.press("Escape"); p.wait_for_timeout(60)
+    check(p.locator("#modalWrap").count() == 0 and app.stored()["config"]["cycle"] == 4, "Esc가 취소로 동작하지 않음")
+    p.click("#cycleReset"); p.wait_for_timeout(60); p.mouse.click(5, 5); p.wait_for_timeout(60)
+    check(p.locator("#modalWrap").count() == 0 and app.stored()["config"]["cycle"] == 4, "바깥 누름이 취소로 동작하지 않음")
+    p.keyboard.press("Escape")   # 모달 없이 Esc → 오류 없음
+    p.click("#cycleReset"); p.wait_for_timeout(60); p.click("#cycleYes"); p.wait_for_timeout(80)
+    check(app.stored()["config"]["cycle"] == 1, "확인 후 초기화되지 않음")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]
