@@ -1508,7 +1508,7 @@ function summaryHTML(){
   var html = '<div class="card sumcard" id="sumCard"><h2>세션 저장 완료</h2><p class="sub">'+(d.getMonth()+1)+'/'+d.getDate()+' · 피로도 '+TIER[x.tier].label+' '+x.score+'</p>'+
     '<div class="tiles">'+tile(x.sets, '총 세트')+tile(x.heavy, '≥80% 세트')+
     (e ? tile(e.d === null ? e.v : (e.d >= 0 ? '+' : '')+e.d, LIFTS[e.k].name.replace("프레스","").replace("리프트","")+' 추정 1RM'+(e.d === null ? '' : ' 변화'), e.d > 0 ? 'up' : '')
-       : tile(x.acc, '보조운동'))+'</div><h3 class="sumh">이번 주 목표</h3>';
+       : x.vol && !x.acc ? tile(x.vol, '볼륨 세트') : tile(x.acc, '보조운동'))+'</div><h3 class="sumh">이번 주 목표</h3>';
   LIFT_ORDER.forEach(function(k){
     var t = WEEK_TARGET[k], v = x.week[k] || 0;
     html += '<div class="meter"><div class="meter-head"><b>'+LIFTS[k].name+'</b><span class="v">'+v+' / '+t[0]+'–'+t[1]+'</span></div>'+
@@ -1927,7 +1927,8 @@ function saveSession(force){
     var l = lifts[k]; return a + (!l ? 0 : l.mode === "light" ? (l.setsDone || 0) : 1 + l.backReps.length);
   }, 0) + acc.reduce(function(a, x){ return a + x.sets.length; }, 0);
   resetToday();
-  summary = {date:rec.date, tier:tier, score:rt.total, sets:nSets, heavy:sessionHeavySets(rec), e1:e1, acc:acc.length, week:weekHeavySets(), prs:prs};
+  var vol = LIFT_ORDER.reduce(function(a, k){ return a + volSetsOf(k, lifts[k]); }, 0);
+  summary = {date:rec.date, tier:tier, score:rt.total, sets:nSets, heavy:sessionHeavySets(rec), vol:vol, e1:e1, acc:acc.length, week:weekHeavySets(), prs:prs};
   prShown = 0;
   persist(); render(); window.scrollTo(0, 0);
 }

@@ -787,6 +787,13 @@ def test_spark_head_has_no_conflicting_count(app):
     check("기록" not in head, f"머리말 기록 수가 목록과 엇갈림: {head}")
     check("기록 0회" in p.locator(".spark", has_text="벤치프레스").locator(".spark-head").inner_text(), "기록이 없는 종목의 머리말이 바뀜")
 
+# ───────────────────────── 화면의 작은 문제 ─────────────────────────
+def test_summary_third_tile_high_rep_volume_only(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "volume"); app.log_top("squat", 8); app.log_back("squat", 0, 8); app.save()
+    t = [x.replace("\n", " ") for x in p.locator("#sumCard .tile").all_inner_texts()]
+    check(t[-1] == "2 볼륨 세트", f"고반복 볼륨만 한 날의 셋째 칸이 볼륨 세트가 아님: {t}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
