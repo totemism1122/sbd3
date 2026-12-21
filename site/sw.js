@@ -1,6 +1,6 @@
 /* 오프라인 캐시 — 같은 출처의 파일은 캐시 우선, 새 버전이 있으면 백그라운드로 갱신합니다.
    앱을 수정해 다시 배포할 때는 아래 VERSION 숫자를 올리세요. */
-const VERSION = "v13";
+const VERSION = "v14";
 const CACHE = "rx3-" + VERSION;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon.png"];
 
