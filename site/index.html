@@ -409,8 +409,8 @@ body{padding-bottom:env(safe-area-inset-bottom)}
   <section class="panel" id="p-set" hidden></section>
 
   <footer class="foot" id="foot" hidden>
-    <p><b>계산 방식</b> — 기준 1RM × 목표% → 피로도 티어 보정(+2 ~ −5%p, 탑세트는 1RM의 80% 미만으로 내려가지 않음) → 보유 원판 단위로 반올림 → 탑세트 수행 후 실제 반복수·RIR로 백오프와 다음 기준 1RM 재보정.</p>
-    <p><b>근거</b> — 고부하(&gt;80% 1RM)가 최대근력을 극대화(Currier 2023, Br J Sports Med) · 실패 근접도는 근력과 무관하나 비대와는 관련(Robinson 2024, Sports Med) → 피곤한 날엔 <b>강도가 아니라 볼륨</b>을 깎습니다 · 강도만 유지하면 최소 볼륨으로도 근력 유지 가능(Spiering 2021, JSCR) · 수행 반복수 기반 보정(APRE)이 고정 %1RM보다 우수(Huang 2025, J Exerc Sci Fit; Wang 2026, Front Physiol) · 주기화가 비주기화보다 우수(Williams 2017, Sports Med) · 수면 손실은 수행을 평균 7.6% 낮춤(Craven 2022, Sports Med).</p>
+    <p><b>계산 방식</b> — 기준 1RM × 모드별 강도 범위(근력 80–85% · 볼륨 70–75% · 경량 60–70%, 피로도 등급에 따라 상단~하한) → 보유 원판 단위로 반올림 → 탑세트 수행 후 실제 반복수·RIR로 백오프와 다음 기준 1RM 재보정.</p>
+    <p><b>근거</b> — 고부하(&gt;80% 1RM)가 최대근력을 극대화(Currier 2023, Br J Sports Med) · 실패 근접도는 근력과 무관하나 비대와는 관련(Robinson 2024, Sports Med) → 피곤한 날엔 강도는 범위 안에서만 낮추고 <b>주로 볼륨</b>을 깎습니다 · 강도만 유지하면 최소 볼륨으로도 근력 유지 가능(Spiering 2021, JSCR) · 수행 반복수 기반 보정(APRE)이 고정 %1RM보다 우수(Huang 2025, J Exerc Sci Fit; Wang 2026, Front Physiol) · 주기화가 비주기화보다 우수(Williams 2017, Sports Med) · 수면 손실은 수행을 평균 7.6% 낮춤(Craven 2022, Sports Med).</p>
     <p><b>한계</b> — 추정 1RM(e1RM)은 개인차가 커서 오차가 있습니다(Nuzzo 2024, Sports Med). 보조운동 목록과 세트 수는 일반적 관행에 기반한 제안이며 특정 논문의 처방이 아닙니다. 통증이 있거나 폼이 무너지면 처방을 무시하고 중단하십시오. 의료적 조언이 아닙니다.</p>
   </footer>
 </div>
@@ -432,41 +432,45 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 var LIFTS = {squat:{name:"스쿼트"}, bench:{name:"벤치프레스"}, deadlift:{name:"데드리프트"}};
 var LIFT_ORDER = ["squat","bench","deadlift"];
 
+/* 모드별 강도 범위(1RM 대비 %) — 피로도 등급이 좋을수록 범위 위쪽(TIER.pos).
+   반복수는 모드마다 고정이고, 피곤한 날에는 같은 반복을 더 가벼운 무게로 해 여유(RIR)가 더 남습니다.
+   back: 근력은 백오프를 80%로 고정(주간 ≥80% 세트에 들어감), 볼륨은 탑세트와 같은 무게로 이어 갑니다. */
 var MODES = {
-  strength: {label:"근력", rest:180,
-    spec:{
-      squat:    {top:{pct:85,   reps:3, rpe:8}, back:{pct:80, reps:3}},
-      bench:    {top:{pct:85,   reps:3, rpe:8}, back:{pct:80, reps:4}},
-      deadlift: {top:{pct:87.5, reps:2, rpe:8}, back:{pct:82, reps:2}}
-    },
+  strength: {label:"근력", rest:180, range:[80,85], reps:{squat:3, bench:3, deadlift:3}, backPct:80,
     sets:{squat:{green:4,neutral:3,amber:2,red:1}, bench:{green:4,neutral:3,amber:2,red:1}, deadlift:{green:3,neutral:2,amber:1,red:0}}},
-  volume: {label:"볼륨", rest:120,
-    spec:{
-      squat:    {top:{pct:80, reps:5, rpe:8}, back:{pct:75, reps:5}},
-      bench:    {top:{pct:80, reps:5, rpe:8}, back:{pct:75, reps:5}},
-      deadlift: {top:{pct:80, reps:4, rpe:8}, back:{pct:75, reps:4}}
-    },
+  volume: {label:"볼륨", rest:120, range:[70,75], reps:{squat:8, bench:8, deadlift:6}, backPct:null,
     sets:{squat:{green:4,neutral:3,amber:2,red:1}, bench:{green:4,neutral:3,amber:2,red:1}, deadlift:{green:3,neutral:2,amber:1,red:0}}},
-  light: {label:"경량·회복", rest:120, fixed:{pct:70, reps:5, sets:{green:3,neutral:3,amber:2,red:2}}}
+  light: {label:"경량·회복", rest:120, range:[60,70], light:true, reps:5, sets:{green:3,neutral:3,amber:2,red:2}}
 };
+/* v12까지의 처방(탑 반복·목표 RIR·백오프 %) — 이전 기록의 수정·집계에만 씁니다 */
+var LEGACY_SPEC = {
+  strength: {squat:{reps:3, rir:2, back:80}, bench:{reps:3, rir:2, back:80}, deadlift:{reps:2, rir:2, back:82}},
+  volume:   {squat:{reps:5, rir:2, back:75}, bench:{reps:5, rir:2, back:75}, deadlift:{reps:4, rir:2, back:75}}
+};
+function modePct(modeId, tier){
+  var r = MODES[modeId].range;
+  return Math.round((r[0] + (r[1] - r[0]) * TIER[tier].pos) * 2) / 2;
+}
+/* 이 무게(%)로 이 반복을 했을 때 남는 여유 — 앱의 e1RM 식(Epley+RIR)을 거꾸로 푼 값, 1–5회 */
+function targetRir(pct, reps){ return Math.max(1, Math.min(5, Math.round(30 * (100 / pct - 1) - reps))); }
 var MODE_ORDER = ["strength","volume","light"];
 
 var TIER = {
-  green:   {label:"양호", delta:+2, note:"계획대로. 탑세트를 한 단계 올립니다.", acc:4},
-  neutral: {label:"보통", delta:0,  note:"기본 처방입니다.", acc:3},
-  amber:   {label:"주의", delta:-3, note:"강도는 하한(80%)까지만 내리고 볼륨을 줄입니다.", acc:3},
-  red:     {label:"경고", delta:-5, note:"최소유효량 모드 — 강도는 지키고 볼륨만 크게 줄입니다.", acc:0}
+  green:   {label:"양호", pos:1,   at:"범위 상단",    note:"계획대로. 모드별 강도 범위의 위쪽으로 처방합니다.", acc:4},
+  neutral: {label:"보통", pos:0.6, at:"범위 중간",    note:"기본 처방입니다.", acc:3},
+  amber:   {label:"주의", pos:0.2, at:"범위 아래쪽",  note:"강도를 범위 아래쪽으로 내리고 백오프 세트를 줄입니다.", acc:3},
+  red:     {label:"경고", pos:0,   at:"범위 하한",    note:"최소유효량 — 강도는 범위 하한, 백오프는 크게 줄입니다.", acc:0}
 };
 
 var SUBJ = ["매우 나쁨","나쁨","보통","좋음","매우 좋음"];
 var SUBJ_S = ["매우나쁨","나쁨","보통","좋음","매우좋음"];
 var QUESTIONS = [
-  {k:"sleepDur", q:"수면 시간", kind:"객관",
+  {k:"sleepDur", q:"수면 시간",
    hints:["4시간 이하","4~5시간","5~6시간","6~7시간","7~8시간"], shorts:["≤4h","4–5h","5–6h","6–7h","7–8h"]},
-  {k:"sleepQual", q:"수면의 질", kind:"주관", hints:SUBJ, shorts:SUBJ_S},
-  {k:"soreness", q:"근육통 · 관절 상태", kind:"주관", hints:SUBJ, shorts:SUBJ_S},
-  {k:"stress", q:"스트레스 · 정신적 여유", kind:"주관", hints:SUBJ, shorts:SUBJ_S},
-  {k:"energy", q:"활력 · 운동 의욕", kind:"주관", hints:SUBJ, shorts:SUBJ_S}
+  {k:"sleepQual", q:"수면의 질", hints:SUBJ, shorts:SUBJ_S},
+  {k:"soreness", q:"근육통 · 관절 상태", hints:SUBJ, shorts:SUBJ_S},
+  {k:"stress", q:"스트레스 · 정신적 여유", hints:SUBJ, shorts:SUBJ_S},
+  {k:"energy", q:"활력 · 운동 의욕", hints:SUBJ, shorts:SUBJ_S}
 ];
 
 var WEEK_TARGET = {squat:[4,6], bench:[5,8], deadlift:[3,4]};
@@ -578,7 +582,7 @@ function cleanSession(x, i){
     if(!l || typeof l !== "object") return;
     var c = {weight:num(l.weight, 0), reps:num(l.reps, 0), rir:num(l.rir, 0), mode:MODES[l.mode] ? l.mode : "strength"};
     if(l.e1rm != null) c.e1rm = num(l.e1rm, null);
-    ["surplus","heavySets","setsDone","pct","backSets"].forEach(function(f){ if(l[f] != null && isFinite(+l[f])) c[f] = +l[f]; });
+    ["surplus","heavySets","setsDone","pct","backSets","backPct","tgtReps","tgtRir"].forEach(function(f){ if(l[f] != null && isFinite(+l[f])) c[f] = +l[f]; });
     if(Array.isArray(l.backReps)) c.backReps = l.backReps.map(Number).filter(function(v){ return v > 0; });
     lifts[k] = c;
   });
@@ -599,6 +603,8 @@ function migrate(o){
   if(typeof o.config.cycle !== "number") o.config.cycle = 1;
   if(!o.sessions) o.sessions = [];
   o.sessions = o.sessions.filter(function(x){ return x && ISO_DATE.test(x.date); }).map(cleanSession);
+  o.sessions.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  unifyAccNames(o.sessions);
   return o;
 }
 function loadLocal(){
@@ -737,9 +743,10 @@ function weekSessions(){ var ws = weekStart(); return S.sessions.filter(function
     과거 기록도 이 계산으로 바로잡힙니다.) 백오프 입력 칸이 없던 기록은 저장값을 씁니다. */
 function heavySetsOf(lift, l){
   if(!l || l.mode === "light") return 0;
-  var sp = MODES[l.mode] && MODES[l.mode].spec && MODES[l.mode].spec[lift];
-  if(!sp || !Array.isArray(l.backReps)) return l.heavySets || 0;
-  return ((l.pct || sp.top.pct) >= 80 ? 1 : 0) + (sp.back.pct >= 80 ? l.backReps.length : 0);
+  var lg = LEGACY_SPEC[l.mode] && LEGACY_SPEC[l.mode][lift];
+  var backPct = l.backPct != null ? l.backPct : lg ? lg.back : null;
+  if(!Array.isArray(l.backReps) || l.pct == null || backPct == null) return l.heavySets || 0;
+  return (l.pct >= 80 ? 1 : 0) + (backPct >= 80 ? l.backReps.length : 0);
 }
 function sessionHeavySets(s){
   return Object.keys(s.lifts||{}).reduce(function(a,k){ return a + heavySetsOf(k, s.lifts[k]); }, 0);
@@ -764,23 +771,20 @@ function rollBlock(){
 }
 
 function prescribe(lift, modeId, tier){
-  var M = MODES[modeId], rm = S.config.oneRM[lift], dl = isDeloadWeek();
+  var M = MODES[modeId], rm = S.config.oneRM[lift], dl = isDeloadWeek(), pct = modePct(modeId, tier);
   var o = {lift:lift, mode:modeId, rm:rm, rest:M.rest, deload:dl};
-  if(M.fixed){
-    o.kind = "light"; o.pct = M.fixed.pct;
-    o.weight = roundKg(rm * M.fixed.pct/100);
-    o.reps = M.fixed.reps; o.sets = M.fixed.sets[tier];
+  if(M.light){
+    o.kind = "light"; o.pct = pct;
+    o.weight = roundKg(rm * pct/100);
+    o.reps = M.reps; o.sets = M.sets[tier];
     return o;
   }
-  var sp = M.spec[lift];
-  var raw = sp.top.pct + TIER[tier].delta;
-  var pct = Math.max(80, Math.min(92.5, raw));
   o.kind = "main";
-  o.topPct = pct; o.topPctRaw = raw; o.floorApplied = raw < 80;
+  o.topPct = pct;
   o.topWeight = roundKg(rm * pct/100);
-  o.topReps = sp.top.reps; o.topRpe = sp.top.rpe;
-  o.backPct = sp.back.pct; o.backReps = sp.back.reps;
-  o.backWeight = roundKg(rm * sp.back.pct/100);
+  o.topReps = M.reps[lift]; o.topRpe = 10 - targetRir(pct, o.topReps);
+  o.backPct = M.backPct || pct; o.backReps = o.topReps;
+  o.backWeight = roundKg(rm * o.backPct/100);
   o.backSets = M.sets[lift][tier];
   if(dl) o.backSets = Math.floor(o.backSets/2);
   return o;
@@ -852,7 +856,32 @@ function lastFor(lift){
 /* ---------- 보조운동 ----------
    저장 형식: {name, group, sets:[{w, r}]}  (완료한 세트만)
    진행 중:   {name, group, sets:[{w, r, done}]}                          */
-function accKey(name){ return String(name || "").trim(); }
+function accKey(name){ return String(name || "").trim().replace(/\s+/g, " "); }
+/* 같은 운동인지 가릴 때 쓰는 열쇠 — 띄어쓰기·대소문자·하이픈·가운뎃점 차이는 무시합니다 */
+function accNorm(name){ return accKey(name).toLowerCase().replace(/[\s\-_·・.,()]/g, ""); }
+/* 입력한 이름을 이미 쓰던 표기로 맞춥니다: 내 기록(최근 것 우선) → 기본 목록 → 입력 그대로 */
+function canonName(name){
+  var n = accNorm(name), hit = null;
+  if(!n) return accKey(name);
+  for(var i = S.sessions.length-1; i >= 0 && !hit; i--){
+    (S.sessions[i].acc || []).forEach(function(a){ if(!hit && accNorm(a.name) === n) hit = a.name; });
+  }
+  if(!hit) [ACC_BAL.back, ACC_BAL.shoulder, ACC.squat, ACC.bench, ACC.deadlift].forEach(function(list){
+    list.forEach(function(x){ if(!hit && accNorm(x) === n) hit = x; });
+  });
+  return hit || accKey(name);
+}
+/* 띄어쓰기만 다르게 저장된 예전 기록을 가장 많이 쓴 표기(같으면 최근 표기) 하나로 합칩니다 */
+function unifyAccNames(sessions){
+  var count = {}, best = {};
+  sessions.forEach(function(x){ (x.acc || []).forEach(function(a){
+    var n = accNorm(a.name); count[n] = count[n] || {}; count[n][a.name] = (count[n][a.name] || 0) + 1;
+  }); });
+  Object.keys(count).forEach(function(n){
+    Object.keys(count[n]).forEach(function(name){ if(!best[n] || count[n][name] >= count[n][best[n]]) best[n] = name; });
+  });
+  sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ a.name = best[accNorm(a.name)]; }); });
+}
 function accRecord(a){   /* 저장 형식으로 — 예전 형식 {weight, sets:n, reps}는 세트 목록으로 */
   a = a || {};
   var sets = [];
@@ -867,17 +896,17 @@ function accItemFrom(a){   /* 임시저장에 남은 항목(예전 형식 포함
   return {name:a.name || "", group:GROUP_LABEL[a.group] ? a.group : "other", sets:sets};
 }
 function accLast(name){
-  var key = accKey(name); if(!key) return null;
+  var key = accNorm(name); if(!key) return null;
   for(var i = S.sessions.length-1; i >= 0; i--){
-    var hit = (S.sessions[i].acc || []).filter(function(a){ return accKey(a.name) === key && a.sets.length; })[0];
+    var hit = (S.sessions[i].acc || []).filter(function(a){ return accNorm(a.name) === key && a.sets.length; })[0];
     if(hit) return {date:S.sessions[i].date, group:hit.group, sets:hit.sets};
   }
   return null;
 }
 function defaultGroup(name){
-  var key = accKey(name), g = null;
+  var key = accNorm(name), g = null;
   [["back",ACC_BAL.back],["shoulder",ACC_BAL.shoulder],["lower",ACC.squat],["lower",ACC.deadlift],["chest",ACC.bench]].forEach(function(x){
-    if(!g && x[1].indexOf(key) > -1) g = x[0];
+    if(!g && x[1].some(function(n){ return accNorm(n) === key; })) g = x[0];
   });
   return g;
 }
@@ -902,13 +931,14 @@ function accItem(name, group, n){
 }
 function accNames(){
   var seen = {}, out = [];
-  var add = function(n){ var k = accKey(n); if(k && !seen[k]){ seen[k] = 1; out.push(k); } };
+  var add = function(n){ var k = accNorm(n); if(k && !seen[k]){ seen[k] = 1; out.push(accKey(n)); } };
   S.sessions.slice().reverse().forEach(function(x){ (x.acc || []).forEach(function(a){ add(a.name); }); });
   [ACC_BAL.back, ACC_BAL.shoulder, ACC.squat, ACC.bench, ACC.deadlift].forEach(function(list){ list.forEach(add); });
   return out;
 }
 function renameAcc(from, to){
-  S.sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ if(accKey(a.name) === from) a.name = to; }); });
+  var f = accNorm(from), t = canonName(to);   /* 이미 있는 이름(띄어쓰기 무관)으로 바꾸면 그 표기로 합쳐짐 */
+  S.sessions.forEach(function(x){ (x.acc || []).forEach(function(a){ if(accNorm(a.name) === f) a.name = accNorm(t) === f ? accKey(to) : t; }); });
 }
 
 /* 보조운동 추천 — 균형 보조(등·어깨) + 부족 볼륨 직접 보조 */
@@ -1111,7 +1141,7 @@ function renderMast(){
 function readinessHTML(rt){
   var html = '<div class="card"><h2>1 · 운동 전 피로도</h2>';
   QUESTIONS.forEach(function(q){
-    html += '<div class="q"><div class="q-head"><b>'+esc(q.q)+' <span class="badge">'+q.kind+'</span></b><em>'+(readiness[q.k]?esc(q.hints[readiness[q.k]-1]):"미선택")+'</em></div>'+
+    html += '<div class="q"><div class="q-head"><b>'+esc(q.q)+'</b><em>'+(readiness[q.k]?esc(q.hints[readiness[q.k]-1]):"미선택")+'</em></div>'+
             '<div class="seg" role="group" aria-label="'+esc(q.q)+'">';
     for(var i=1;i<=5;i++){
       html += '<button data-q="'+q.k+'" data-v="'+i+'" aria-pressed="'+(readiness[q.k]===i)+'" title="'+esc(q.hints[i-1])+'">'+
@@ -1132,7 +1162,7 @@ function readinessHTML(rt){
 function tierHTML(rt, info, tier){
   var T = TIER[tier];
   var html = '<div class="tier" data-t="'+tier+'"><div class="score">'+rt.total+'</div><div class="txt">'+
-    '<b>'+T.label+' · 강도 보정 '+(T.delta>0?"+":"")+T.delta+'%p</b><span>'+esc(info.basis)+'</span><span>'+esc(T.note)+'</span></div></div>';
+    '<b>'+T.label+' · 강도 '+T.at+'</b><span>'+esc(info.basis)+'</span><span>'+esc(T.note)+'</span></div></div>';
   if(readiness.soreness === 1 && info.tier !== tier){
     html += '<div class="notice warn"><span>⚠</span><div>근육통·관절 상태가 <b>매우 나쁨</b>이라 등급을 한 단계 내렸습니다. 특정 관절에 통증이 있다면 그 종목은 <b>경량·회복</b>으로 두거나 오늘은 건너뛰세요.</div></div>';
   }
@@ -1338,7 +1368,7 @@ function liftCardHTML(k, rx, tier){
   if(rx.kind === "light"){
     html += '<div class="setline"><div class="kg"><b>'+rx.weight+'</b><i>kg</i></div>'+
       '<div class="setmeta"><span class="t">'+rx.reps+'회 × '+rx.sets+'세트</span>'+
-      '<span class="s">1RM '+rx.rm+'kg의 '+rx.pct+'%</span></div>'+platesHTML(rx.weight)+'</div>'+
+      '<span class="s">1RM '+rx.rm+'kg의 '+rx.pct+'% · 범위 '+MODES[rx.mode].range.join('–')+'%</span></div>'+platesHTML(rx.weight)+'</div>'+
       '<div class="cue"><span class="mark">RPE 6</span><span><b>4회 이상 여유가 남게</b> 끝냅니다.</span></div>';
     var ld = (todayLog[k] && todayLog[k].setsDone) || 0, full = ld >= rx.sets;
     html += '<button class="btn big'+(full ? '' : ' primary')+'" data-lightdone="'+k+'" data-max="'+rx.sets+'" data-sec="'+rx.rest+'"'+
@@ -1346,16 +1376,16 @@ function liftCardHTML(k, rx, tier){
   }else{
     html += '<div class="setline"><div class="kg"><b>'+rx.topWeight+'</b><i>kg</i></div>'+
       '<div class="setmeta"><span class="t">'+rx.topReps+'회 × 1세트 · RPE '+rx.topRpe+' ('+(10-rx.topRpe)+'RIR)</span>'+
-      '<span class="s">1RM '+rx.rm+'kg의 '+rx.topPct+'%'+(rx.floorApplied?' · <b>하한 80% 적용</b> (계산값 '+rx.topPctRaw.toFixed(1)+'%)':'')+'</span></div>'+
+      '<span class="s">1RM '+rx.rm+'kg의 '+rx.topPct+'% · 범위 '+MODES[rx.mode].range.join('–')+'%</span></div>'+
       platesHTML(rx.topWeight)+'</div>';
 
     var reserve = 10 - rx.topRpe;
-    html += '<div class="cue"><span class="mark">RPE '+rx.topRpe+'</span><span><b>'+reserve+'회 더 할 수 있을 것 같을 때</b> 멈춥니다.</span></div>';
+    html += '<div class="cue"><span class="mark">RPE '+rx.topRpe+'</span><span><b>'+rx.topReps+'회</b>를 마치면 <b>'+reserve+'회쯤 여유</b>가 남는 무게입니다. 반복을 늘리지 말고 멈춥니다.</span></div>';
 
     var lg = todayLog[k], bw = backWeightFor(rx, lg);
     if(rx.backSets > 0){
       html += '<div class="subset"><div class="l"><b>'+bw+' kg</b><span>백오프 · '+rx.backReps+'회 × 최대 '+rx.backSets+'세트 '+
-        (bw !== rx.backWeight ? '(탑세트로 보정됨)' : '(1RM의 '+rx.backPct+'%)')+'</span></div>'+platesHTML(bw)+'</div>';
+        (bw !== rx.backWeight ? '(탑세트로 보정됨)' : rx.backPct === rx.topPct ? '(탑세트와 같은 무게)' : '(1RM의 '+rx.backPct+'%)')+'</span></div>'+platesHTML(bw)+'</div>';
     }else{
       html += '<div class="rule"><span>오늘은 <b>탑세트만</b> 하고 끝냅니다.</span></div>';
     }
@@ -1481,8 +1511,8 @@ function bindToday(){
       var i = +inp.getAttribute("data-acc"), a = accList[i];
       if(!a) return;
       if(inp.getAttribute("data-f") === "group"){ a.group = inp.value; saveDraft(); return; }
-      a.name = inp.value;
-      var fresh = accItem(accKey(a.name), null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
+      a.name = canonName(inp.value);
+      var fresh = accItem(a.name, null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
       if(known && !a.sets.some(function(x){ return x.done; })){   /* 시작 전이면 빈 칸만 지난 기록으로 채움 */
         fresh.sets.forEach(function(f, j){
           var x = a.sets[j];
@@ -1560,7 +1590,7 @@ function saveSession(){
     var rx = prescribe(k, picked[k], tier);
     if(rx.kind === "light"){
       var done = (todayLog[k] && todayLog[k].setsDone) || 0;   /* 완료 표시한 세트가 있을 때만 기록 */
-      if(done){ lifts[k] = {weight:rx.weight, reps:rx.reps, rir:4, setsDone:done, heavySets:0, mode:"light", e1rm:null}; any = true; }
+      if(done){ lifts[k] = {weight:rx.weight, reps:rx.reps, rir:4, setsDone:done, heavySets:0, mode:"light", pct:rx.pct, e1rm:null}; any = true; }
       return;
     }
     var lg = todayLog[k];
@@ -1568,7 +1598,8 @@ function saveSession(){
     var a = adjust(rx, lg.reps, lg.rir);
     var logged = (lg.back || []).filter(function(v){ return v !== "" && v != null && +v > 0; }).map(Number);
     var rec = {weight:rx.topWeight, reps:lg.reps, rir:lg.rir, e1rm:a.e1rm, surplus:a.surplus,
-               backSets:logged.length, backReps:logged, mode:picked[k], pct:rx.topPct};
+               backSets:logged.length, backReps:logged, mode:picked[k], pct:rx.topPct, backPct:rx.backPct,
+               tgtReps:rx.topReps, tgtRir:10 - rx.topRpe};
     rec.heavySets = heavySetsOf(k, rec);
     lifts[k] = rec;
     S.config.oneRM[k] = a.nextRM;
@@ -1577,7 +1608,7 @@ function saveSession(){
 
   /* 보조운동은 이름이 있고 '완료'로 체크한 세트가 있을 때만 */
   var acc = (accList || []).map(function(a){
-    return {name:accKey(a.name), group:a.group || "other",
+    return {name:canonName(a.name), group:a.group || "other",
             sets:a.sets.filter(function(x){ return x.done; }).map(function(x){ return {w:+x.w || 0, r:+x.r || 0}; })};
   }).filter(function(a){ return a.name && a.sets.length; });
 
@@ -1641,7 +1672,7 @@ function renderWeek(){
     '<ol>'+
     '<li>운동 전 <b>피로도 5문항</b>을 입력합니다.</li>'+
     '<li>오늘 할 종목과 모드(근력 · 볼륨 · 경량)를 고릅니다. 하나만 해도 되고, 3대 없이 보조운동만 해도 됩니다.</li>'+
-    '<li>탑세트 무게는 피로도에 따라 조정되지만 <b>1RM의 80% 아래로는 내려가지 않습니다</b>. 피곤한 날에는 무게 대신 <b>백오프 세트 수</b>가 줄어듭니다.</li>'+
+    '<li>무게는 모드별 범위(<b>근력 80–85% · 볼륨 70–75% · 경량 60–70%</b>) 안에서 피로도에 따라 정해집니다. 피곤한 날일수록 범위 아래쪽이고 <b>백오프 세트 수</b>도 줄어듭니다. 주간 ≥80% 세트는 근력 모드에서 쌓입니다.</li>'+
     '<li>탑세트를 마치면 <b>실제 반복수와 RIR</b>을 넣습니다. 백오프 무게와 다음 세션의 기준 1RM이 자동으로 보정됩니다.</li>'+
     '<li>백오프는 첫 세트 반복수 대비 <b>20% 이상 떨어지면 종료</b>합니다. 표시된 세트 수는 상한입니다.</li>'+
     '<li>보조운동은 2~3개, 세트마다 무게×반복을 넣고 <b>✓로 완료</b>를 표시합니다. 벤치한 날은 등, 하체한 날은 어깨가 기본 제안이고, 모든 세트가 12회에 닿으면 다음엔 무게를 올려 제안합니다.</li>'+
@@ -2003,8 +2034,9 @@ function applySessionEdit(s, card){
       l.backSets = l.backReps.length;
     }
     l.e1rm = e1rm(l.weight, l.reps, l.rir);
-    var sp = MODES[l.mode] && MODES[l.mode].spec && MODES[l.mode].spec[k];
-    if(sp) l.surplus = (l.reps - sp.top.reps) + Math.max(0, l.rir - (10 - sp.top.rpe));
+    var lg = LEGACY_SPEC[l.mode] && LEGACY_SPEC[l.mode][k];
+    var tReps = l.tgtReps != null ? l.tgtReps : lg && lg.reps, tRir = l.tgtRir != null ? l.tgtRir : lg && lg.rir;
+    if(tReps != null) l.surplus = (l.reps - tReps) + Math.max(0, l.rir - tRir);
     l.heavySets = heavySetsOf(k, l);
   });
   s.acc = (s.acc || []).map(function(a, ai){
@@ -2189,17 +2221,15 @@ function renderSettings(){
   html += '<details class="howto"'+detAttr("modes")+'><summary>모드별 목표 강도</summary><div class="howto-body"><div class="tablewrap"><table>'+
     '<thead><tr><th>모드</th><th>종목</th><th>탑세트</th><th>백오프</th><th>세트 간 휴식</th></tr></thead><tbody>';
   ["strength","volume"].forEach(function(m){
-    LIFT_ORDER.forEach(function(k){
-      var sp = MODES[m].spec[k];
-      html += '<tr><td>'+MODES[m].label+'</td><td>'+LIFTS[k].name+'</td>'+
-        '<td class="num">'+sp.top.pct+'% × '+sp.top.reps+'회 · RPE '+sp.top.rpe+'</td>'+
-        '<td class="num">'+sp.back.pct+'% × '+sp.back.reps+'회 × 0–4세트</td>'+
-        '<td class="num">'+Math.round(MODES[m].rest/60)+'분</td></tr>';
-    });
+    var M = MODES[m], same = M.reps.squat === M.reps.deadlift;
+    html += '<tr><td>'+M.label+'</td><td>'+(same ? '전 종목' : '스쿼트·벤치<br>데드리프트')+'</td>'+
+      '<td class="num">'+M.range.join('–')+'% × '+(same ? M.reps.squat : M.reps.squat+'회<br>'+M.range.join('–')+'% × '+M.reps.deadlift)+'회</td>'+
+      '<td class="num">'+(M.backPct ? M.backPct+'%' : '탑세트와 같은 무게')+' × 0–4세트</td>'+
+      '<td class="num">'+Math.round(M.rest/60)+'분</td></tr>';
   });
-  html += '<tr><td>경량·회복</td><td>전 종목</td><td class="num">70% × 5회 × 2–3세트</td><td class="muted">–</td><td class="num">2분</td></tr>'+
+  html += '<tr><td>경량·회복</td><td>전 종목</td><td class="num">'+MODES.light.range.join('–')+'% × '+MODES.light.reps+'회 × 2–3세트</td><td class="muted">–</td><td class="num">2분</td></tr>'+
     '<tr><td>보조운동</td><td>자유</td><td class="num">8–12회 × 3–4세트</td><td class="muted">모든 세트 12회 달성 시 무게 올림</td><td class="num">90초</td></tr>'+
-    '</tbody></table></div></div></details>';
+    '</tbody></table></div><p class="muted" style="font-size:12px;margin:10px 0 0">피로도 등급에 따라 범위 안에서 정합니다 — 양호 상단 · 보통 중간 · 주의 아래쪽 · 경고 하한. 반복수는 그대로라, 피곤한 날일수록 여유(RIR)가 더 남습니다.</p></div></details>';
 
   var lib = {};
   S.sessions.forEach(function(x){ (x.acc || []).forEach(function(a){
