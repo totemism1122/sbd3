@@ -742,6 +742,11 @@ def test_pr_strength_overshoot_counts(app):
     app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 7, 2); app.save()
     check(p.locator("#prCard").count() == 1, "근력 모드인데 반복+여유가 8을 넘었다고 최고 기록 카드가 안 뜸")
 
+def test_spark_shows_first_value(app):
+    p = app.open("2026-10-08", trend_state()); app.tab("log")
+    texts = p.locator(".spark", has_text="스쿼트").first.locator("svg text").all_text_contents()
+    check("140" in texts and "142.9" in texts, f"추이 그래프에 첫 값·마지막 값이 함께 없음: {texts}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

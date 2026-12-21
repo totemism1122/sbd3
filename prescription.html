@@ -2204,7 +2204,7 @@ function sparkline(lift){
     return '<div class="spark"><div class="spark-head"><b>'+name+'</b><span>기록 '+pts.length+'회</span></div>'+
       '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p></div>';
   }
-  var W=600,H=78,PL=6,PR=46,PT=12,PB=16;
+  var W=600,H=78,PL=58,PR=46,PT=12,PB=16;   /* 왼쪽 여백에 첫 값 */
   var vals = pts.map(function(p){ return p.v; });
   var min = Math.min.apply(null,vals), max = Math.max.apply(null,vals);
   var pad = Math.max(2,(max-min)*0.25), lo = min-pad, hi = max+pad;
@@ -2226,7 +2226,8 @@ function sparkline(lift){
   pts.forEach(function(p,i){
     svg += '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="'+(i===pts.length-1?4.5:3)+'" fill="'+(p.dl ? 'var(--surface)' : 'var(--accent)')+'" stroke="'+(p.dl ? 'var(--accent)' : 'var(--surface)')+'" stroke-width="2"/>';
   });
-  svg += '<text x="'+(W-PR+8)+'" y="'+(y(last.v)+4).toFixed(1)+'" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="13">'+last.v+'</text>'+
+  svg += '<text x="'+(PL-8)+'" y="'+(y(first.v)+4).toFixed(1)+'" text-anchor="end" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="13">'+first.v+'</text>'+
+    '<text x="'+(W-PR+8)+'" y="'+(y(last.v)+4).toFixed(1)+'" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="13">'+last.v+'</text>'+
     '<text x="'+PL+'" y="'+(H-3)+'" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+first.d.slice(5)+'</text>'+
     '<text x="'+(W-PR)+'" y="'+(H-3)+'" text-anchor="end" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+last.d.slice(5)+'</text></svg>';
   return '<div class="spark" data-pts=\''+JSON.stringify(pts)+'\'><div class="spark-head"><b>'+name+'</b>'+
