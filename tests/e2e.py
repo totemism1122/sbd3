@@ -31,12 +31,19 @@ def lift(weight, reps, rir, mode="strength", back=None, pct=85):
 class App:
     def __init__(self, browser, tz=None, width=820):
         self.browser = browser
-        self.ctx = browser.new_context(viewport={"width": width, "height": 950}, timezone_id=tz)
+        self.ctx = None
+        self.errors = []
+        self.new_context(viewport={"width": width, "height": 950}, timezone_id=tz)
+
+    def new_context(self, **opts):
+        """브라우저 문맥을 (다시) 만든다. 웹 글꼴은 항상 막아 인터넷 속도와 무관하게 동작한다."""
+        if self.ctx: self.ctx.close()
+        opts.setdefault("viewport", {"width": 820, "height": 950})
+        self.ctx = self.browser.new_context(**opts)
         self.ctx.route("**/fonts.googleapis.com/**", lambda r: r.abort())
         self.ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
         self.page = self.ctx.new_page()
         self.page.set_default_timeout(4000)
-        self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
 
     def open(self, when, st=None):
@@ -294,9 +301,7 @@ def test_pr_popup_motion(app):
     check(p.locator("#prWrap .fxbit").count() == 0, "꽃가루가 남아 있음")
 
 def test_pr_popup_reduced_motion(app):
-    app.ctx.close()
-    app.ctx = app.browser.new_context(viewport={"width": 820, "height": 950}, reduced_motion="reduce")
-    app.page = app.ctx.new_page(); app.page.set_default_timeout(4000); app.page.on("pageerror", lambda e: app.errors.append(str(e)))
+    app.new_context(reduced_motion="reduce")
     p = app.open("2026-10-07", state(sessions=pr_hist()))
     app.readiness(5); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 4)
     p.click("#saveSession"); p.wait_for_timeout(250)
