@@ -354,6 +354,44 @@ def test_clear_draft_asks_only_with_sets(app):
     p.click("#clearDraft"); p.wait_for_timeout(60); p.click("#draftYes"); p.wait_for_timeout(80)
     check(app.stored()["draft"] is None, "확인 후 비워지지 않음")
 
+def test_save_warns_unapplied_top_set(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.log_top("bench", 3)
+    app.pick("squat", "strength"); app.focus("squat"); p.fill('[data-log="squat"][data-f="reps"]', "3")
+    app.save()
+    check(p.locator("#saveConfirm").count() == 1 and "스쿼트 탑세트" in p.inner_text("#saveConfirm"), "적었는데 확정 안 된 탑세트를 묻지 않음")
+    p.click("#saveBack"); p.wait_for_timeout(60)
+    check(len(app.stored()["sessions"]) == 0, "돌아가기인데 저장됨")
+    app.save(); p.eval_on_selector("#saveAnyway", "b => { b.click(); b.click(); }"); p.wait_for_timeout(150)
+    check(len(app.stored()["sessions"]) == 1, "그대로 저장을 두 번 누르면 두 번 저장됨")
+    rec = app.stored()["sessions"][-1]["lifts"]
+    check("bench" in rec and "squat" not in rec, f"그대로 저장 결과가 틀림: {rec}")
+
+def test_save_warns_backoff_without_top(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.log_back("squat", 0, 3)
+    app.save()
+    check(p.locator("#saveConfirm").count() == 1 and "스쿼트 탑세트" in p.inner_text("#saveConfirm"), "백오프만 적고 탑세트 없는 종목을 묻지 않음")
+
+def test_save_no_warn_for_untouched(app):
+    hist = [sess("a", "2026-10-03", {}, [{"name": "바벨 로우", "group": "back", "sets": [{"w": 60, "r": 10}] * 3}])]
+    p = app.open("2026-10-07", state(sessions=hist))
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.pick("bench", "strength")
+    app.focus("bench"); app.log_top("bench", 3); app.save()
+    check(p.locator("#saveConfirm").count() == 0 and p.locator("#sumCard").is_visible(), "손대지 않은 종목·미리 채운 보조운동 때문에 물음")
+    check(list(app.stored()["sessions"][-1]["lifts"]) == ["bench"], "하지 않은 종목이 기록됨")
+
+def test_save_warns_touched_acc_and_escapes_name(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.log_top("bench", 3)
+    app.focus("acc"); p.click("#accAdd"); p.wait_for_timeout(60)
+    j = p.locator(".acc").count() - 1
+    p.fill(f"[data-acc='{j}'][data-f='name']", '<b>x"'); p.dispatch_event(f"[data-acc='{j}'][data-f='name']", "change"); p.wait_for_timeout(60)
+    app.save()
+    check(p.locator("#saveConfirm").count() == 1, "손댄 보조운동에 ✓가 없는데 묻지 않음")
+    t = p.inner_text("#saveConfirm")
+    check('<b>x" — ✓ 없음' in t and p.locator("#saveConfirm li b").count() == 0, f"보조운동 확인 목록이 틀리거나 이름이 HTML로 해석됨: {t}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

@@ -898,7 +898,7 @@ function accItemFrom(a){   /* 임시저장에 남은 항목(예전 형식 포함
   a = a || {};
   var sets = Array.isArray(a.sets) ? a.sets.map(function(x){ return {w:x.w, r:x.r, done:!!x.done}; }) : [];
   if(!Array.isArray(a.sets)) for(var i = 0, n = num(a.sets, 0); i < n; i++) sets.push({w:a.weight, r:a.reps, done:false});
-  return {name:a.name || "", group:GROUP_LABEL[a.group] ? a.group : "other", sets:sets};
+  return {name:a.name || "", group:GROUP_LABEL[a.group] ? a.group : "other", sets:sets, touched:!!a.touched};
 }
 function accLast(name){
   var key = accNorm(name); if(!key) return null;
@@ -1592,7 +1592,7 @@ function bindToday(){
       var i = +inp.getAttribute("data-acc"), a = accList[i];
       if(!a) return;
       if(inp.getAttribute("data-f") === "group"){ a.group = inp.value; saveDraft(); return; }
-      a.name = canonName(inp.value);
+      a.name = canonName(inp.value); a.touched = true;
       var fresh = accItem(a.name, null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
       if(known && !a.sets.some(function(x){ return x.done; })){   /* 시작 전이면 빈 칸만 지난 기록으로 채움 */
         fresh.sets.forEach(function(f, j){
@@ -1608,8 +1608,8 @@ function bindToday(){
   var setVal = function(attr, f){
     root.querySelectorAll("["+attr+"]").forEach(function(inp){
       inp.addEventListener("change", function(){
-        var x = accList[+inp.getAttribute(attr)].sets[+inp.getAttribute("data-s")];
-        x[f] = inp.value === "" ? "" : +inp.value;
+        var a = accList[+inp.getAttribute(attr)], x = a.sets[+inp.getAttribute("data-s")];
+        x[f] = inp.value === "" ? "" : +inp.value; a.touched = true;
         saveDraft();
       });
     });
@@ -1657,12 +1657,33 @@ function bindToday(){
               yes:"취소하고 처음으로", yesId:"cancelYes", no:"계속 운동", noId:"cancelNo", onYes:cancelToStart});
   });
   var sv = el("saveSession");
-  if(sv) sv.addEventListener("click", saveSession);
+  if(sv) sv.addEventListener("click", function(){ saveSession(false); });
 }
 
-function saveSession(){
+/* 적었는데 확정하지 않아 기록되지 않는 입력 — 손대지 않은 추천·미리 채운 칸은 넣지 않습니다 */
+function pendingInputs(){
+  var out = [];
+  LIFT_ORDER.forEach(function(k){
+    var lg = todayLog[k] || {};
+    if(!picked[k] || lg.reps != null) return;
+    var inp = el("p-today").querySelector('[data-log="'+k+'"][data-f="reps"]');
+    if((inp && inp.value !== "") || (lg.back || []).some(function(v){ return +v > 0; }))
+      out.push(esc(LIFTS[k].name)+' 탑세트 — [수행 완료] 안 누름');
+  });
+  (accList || []).forEach(function(a){
+    if(a.touched && accKey(a.name) && !a.sets.some(function(x){ return x.done; })) out.push(esc(accKey(a.name))+' — ✓ 없음');
+  });
+  return out;
+}
+function saveSession(force){
   var rt = readinessTotal();
   if(rt.answered < 5){ toast("피로도 5문항을 먼저 입력하세요"); return; }
+  var pend = force ? [] : pendingInputs();
+  if(pend.length){
+    askModal({id:"saveConfirm", title:"기록되지 않는 항목", html:'<ul><li>'+pend.join('</li><li>')+'</li></ul>',
+              yes:"그대로 저장", yesId:"saveAnyway", no:"돌아가기", noId:"saveBack", onYes:function(){ saveSession(true); }});
+    return;
+  }
   var chosen = LIFT_ORDER.filter(function(k){ return picked[k]; });
   var tier = applyOverride(tierFor(rt.total).tier);
   var lifts = {}, any = false;
