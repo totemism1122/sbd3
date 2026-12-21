@@ -157,8 +157,11 @@ rir = ('<article class="rx" style="--stripe:var(--accent)"><div class="rx-head">
     '<div class="logrow"><label class="fld">탑세트 실제 반복수<input type="number" value="3"></label>'
     '<label class="fld">끝냈을 때 남은 여유(RIR)<select class="new"><option>선택</option></select></label>'
     '<button class="btn big primary">수행 완료</button></div>'
-    '<div class="fakemenu new" style="margin-left:50%;margin-top:-6px"><div>선택</div><div>0회 · 더는 못 함</div><div>1회</div><div>2회</div><div>3회</div><div>4회</div><div>5회 이상</div></div>'
     '</div></article>'
+    '<button type="button" class="rxrow"><b>벤치프레스</b><span class="v">80kg</span><span class="st">대기</span></button>'
+    '<button type="button" class="rxrow"><b>보조운동 2개</b><span class="v"></span><span class="st">0 / 6</span></button>'
+    '<button class="btn primary block">이 세션 저장</button>'
+    '<button class="btn sm ghost cancelbtn">오늘 운동 취소</button>'
     )
 
 scard = ('<div class="card"><div class="scard" style="border-top:0;padding-top:0"><div class="sc-head"><b>12/18 (금)</b><span class="badge good">양호 22</span><span class="sc-hs">≥80% 5세트</span></div>'
@@ -178,7 +181,8 @@ SHEETS = {
                  phone("② 기록 탭 · 3대 합 · 주별 세트", "3대 합은 기록(최고 추정 1RM) · 볼륨 세트는 테두리 막대", total3 + log_bars, "기록"),
                  phone("③ 주간 탭 · '!' 팝오버", "'!'를 눌렀을 때만 말풍선 · 바깥을 누르면 닫힘", week, "주간", weekpop)],
     "v15-버튼": [phone("④ 첫 실행 · 기준 무게 정하기", "피로도 위에 한 번만 · 종목마다 셋 중 하나", setup, "오늘"),
-                 phone("⑤ 남은 여유 고르기", "RIR은 '선택'에서 시작", rir, "오늘"),
+                 phone("⑤ 남은 여유 고르기", "RIR은 '선택'에서 시작 · 목록은 카드 위에 겹쳐 열림(카드 크기 그대로)", rir, "오늘",
+                       '<div class="fakemenu new" style="position:absolute;z-index:4;top:312px;left:150px;width:200px"><div>선택</div><div>0회 · 더는 못 함</div><div>1회</div><div>2회</div><div>3회</div><div>4회</div><div>5회 이상</div></div>'),
                  phone("⑥ 저장 확인 모달", "확정 안 된 입력이 있을 때만", todaybg, "오늘",
                        modal("기록되지 않는 항목", "<ul><li>스쿼트 탑세트 — [수행 완료] 안 누름</li><li>랫 풀다운 — ✓ 없음</li></ul>", "돌아가기", "그대로 저장")),
                  phone("⑦ 세션 삭제 모달", "기록 탭 세션 카드의 [삭제]", scard, "기록",
