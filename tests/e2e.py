@@ -522,6 +522,17 @@ def test_recommend_keeps_user_choice(app):
     app.reload()
     check(picks(p)["bench"] is None and picks(p)["squat"] == "strength", f"사용자가 바꾼 선택이 덮어써짐: {picks(p)}")
 
+def test_recommend_skips_lift_saved_today(app):
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-07", {"squat": lift(120, 3, 2)})]))
+    app.readiness(4); app.start_workout()
+    check(picks(p) == {"squat": None, "bench": "strength", "deadlift": None}, f"오늘 이미 스쿼트를 저장했는데 하체를 또 추천: {picks(p)}")
+
+def test_setup_set_below_bar_rejected(app):
+    p = app.open("2026-10-07")
+    p.click('[data-rmhow="squat"][data-v="set"]'); p.fill('[data-rmin="squat"][data-f="w"]', "5"); p.fill('[data-rmin="squat"][data-f="r"]', "5")
+    p.select_option('[data-rmin="squat"][data-f="rir"]', "2"); p.click("#rmSetupSave"); p.wait_for_timeout(60)
+    check(p.locator("#rmSetup").is_visible() and "20" in p.inner_text("#toast"), "빈 봉보다 가벼운 추정 1RM이 저장됨")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

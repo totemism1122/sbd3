@@ -996,7 +996,7 @@ function recommendAcc(tier){
 }
 
 /* 오늘 할 종목·모드 추천 — [운동 시작] 때 아무것도 고르지 않았으면 한 번 미리 골라 둡니다.
-   어제 무겁게 한 종목 제외 · 스쿼트·데드는 하루 하나(어제 한쪽을 했으면 둘 다 제외) ·
+   어제·오늘 이미 무겁게 한 종목 제외 · 스쿼트·데드는 하루 하나(어제 한쪽을 했으면 둘 다 제외) ·
    이번 주 ≥80% 세트가 하한 미만이면 근력, 채웠으면 볼륨. 등급·디로드는 처방이 이미 반영하므로 여기서 바꾸지 않습니다. */
 function recommendPicks(){
   var real = realSessions(), w = weekHeavySets(true), yday = addDaysISO(todayISO(), -1);
@@ -1006,7 +1006,7 @@ function recommendPicks(){
     return "";
   };
   var y = {};
-  real.filter(function(s){ return s.date === yday; }).forEach(function(s){ LIFT_ORDER.forEach(function(k){ if(heavyOn(s, k)) y[k] = true; }); });
+  real.filter(function(s){ return s.date >= yday; }).forEach(function(s){ LIFT_ORDER.forEach(function(k){ if(heavyOn(s, k)) y[k] = true; }); });
   var ok = function(k){ return S.config.rmKnown[k] && !y[k]; };
   var gap = function(k){ return WEEK_TARGET[k][0] - (w[k] || 0); };
   var out = {squat:null, bench:null, deadlift:null}, lower = null;
@@ -1585,7 +1585,8 @@ function rmValueFor(k){
     if(isNaN(w) || w <= 0) return {error:n+": 무게를 넣으세요"};
     if(isNaN(r) || r < 1 || r > 15) return {error:n+": 반복수를 1–15회로 넣으세요"};
     if(b.rir === "") return {error:n+": 남은 여유를 고르세요"};
-    return {kg:e1rm(w, r, +b.rir)};
+    var est = e1rm(w, r, +b.rir);
+    return est < 20 ? {error:n+": 추정 1RM이 20kg(빈 봉)보다 가볍습니다 — 봉 무게를 포함해 넣으세요"} : {kg:est};
   }
   return null;
 }
