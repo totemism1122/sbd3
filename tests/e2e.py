@@ -533,6 +533,31 @@ def test_setup_set_below_bar_rejected(app):
     p.select_option('[data-rmin="squat"][data-f="rir"]', "2"); p.click("#rmSetupSave"); p.wait_for_timeout(60)
     check(p.locator("#rmSetup").is_visible() and "20" in p.inner_text("#toast"), "빈 봉보다 가벼운 추정 1RM이 저장됨")
 
+# ───────────────────────── v15 · 처방 보정 ─────────────────────────
+def answer(p, vals):
+    for k, v in zip(["sleepDur", "sleepQual", "soreness", "stress", "energy"], vals):
+        p.click(f'[data-q="{k}"][data-v="{v}"]')
+
+def tier_at(app, st, vals):
+    p = app.open("2026-10-07", st); answer(p, vals)
+    return p.get_attribute(".tier", "data-t")
+
+def test_tier_absolute_thresholds(app):
+    # 양호 ≥20 · 보통 14–19 · 주의 10–13 · 경고 ≤9 (근육 1점 규칙을 피하려고 soreness ≥2)
+    cases = [([4,4,4,4,4], "green"), ([4,4,4,4,3], "neutral"), ([3,3,3,3,2], "neutral"),
+             ([3,3,3,2,2], "amber"), ([2,2,2,2,2], "amber"), ([2,2,2,2,1], "red")]
+    for vals, want in cases:
+        got = tier_at(app, state(), vals)
+        check(got == want, f"{sum(vals)}점 등급이 {want}가 아님: {got}")
+
+def test_tier_personal_baseline_sd_floor_3(app):
+    hist = [sess(f"b{i}", f"2026-09-{21+i:02d}", {}, score=15) for i in range(6)]   # 평균 15, SD 0 → 하한 3
+    cases = [([4,3,3,3,4], "green"), ([3,3,3,3,2], "neutral"), ([3,3,3,2,2], "amber"),
+             ([3,2,2,2,2], "amber"), ([2,2,2,2,2], "red")]   # 17 · 14 · 13 · 11 · 10
+    for vals, want in cases:
+        got = tier_at(app, state(sessions=hist), vals)
+        check(got == want, f"기준선 15점에서 {sum(vals)}점 등급이 {want}가 아님: {got}")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

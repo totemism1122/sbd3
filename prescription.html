@@ -743,12 +743,12 @@ function tierFor(total){
   if(h.length >= 6){
     var mean = h.reduce(function(a,b){return a+b;},0)/h.length;
     var sd = Math.sqrt(h.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/h.length);
-    if(sd < 1.5) sd = 1.5;
+    if(sd < 3) sd = 3;
     var z = (total-mean)/sd;
     return {tier: z>=0.5?"green":z>-0.5?"neutral":z>-1.5?"amber":"red",
             basis:"개인 기준선(최근 "+h.length+"회 평균 "+mean.toFixed(1)+"점) 대비 "+(z>=0?"+":"")+z.toFixed(1)+" SD"};
   }
-  return {tier: total>=21?"green":total>=17?"neutral":total>=13?"amber":"red",
+  return {tier: total>=20?"green":total>=14?"neutral":total>=10?"amber":"red",
           basis:"절대 점수 기준 (기록 6회부터 개인 기준선 적용)"};
 }
 function applyOverride(t){ return (readiness.soreness === 1 && (t === "green" || t === "neutral")) ? "amber" : t; }
