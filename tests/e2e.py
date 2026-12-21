@@ -322,6 +322,38 @@ def test_modal_escape_and_backdrop_cancel(app):
     p.click("#cycleReset"); p.wait_for_timeout(60); p.click("#cycleYes"); p.wait_for_timeout(80)
     check(app.stored()["config"]["cycle"] == 1, "확인 후 초기화되지 않음")
 
+def test_delete_and_reset_ask_first(app):
+    ss = [sess("a", "2026-10-05", {"squat": lift(120, 3, 2)}), sess("b", "2026-10-06", {"bench": lift(85, 3, 2)})]
+    p = app.open("2026-10-07", state(sessions=ss))
+    app.tab("log"); p.locator("#p-log details[data-key='log'] summary").click(); p.wait_for_timeout(60)
+    p.click("[data-del='a']"); p.wait_for_timeout(60)
+    check(p.locator("#delConfirm").is_visible() and "10/5 세션을 지울까요?" in p.inner_text("#delConfirm"), "세션 삭제가 확인 없이 실행됨")
+    p.click("#delNo"); p.wait_for_timeout(60)
+    check(len(app.stored()["sessions"]) == 2, "취소했는데 지워짐")
+    p.click("[data-del='a']"); p.wait_for_timeout(60); p.click("#delYes"); p.wait_for_timeout(80)
+    check([s["id"] for s in app.stored()["sessions"]] == ["b"], "확인 후 지워지지 않음")
+    app.tab("set"); p.locator("#p-set details[data-key='data'] summary").click(); p.wait_for_timeout(60)
+    p.click("#resetAll"); p.wait_for_timeout(60)
+    check(p.locator("#resetConfirm").count() == 1 and "세션 1건" in p.inner_text("#resetConfirm"), "전체 초기화가 확인 없이 실행됨")
+    p.click("#resetNo"); p.wait_for_timeout(60)
+    check(app.stored()["sessions"][0]["id"] == "b", "취소했는데 초기화됨")
+    p.click("#resetAll"); p.wait_for_timeout(60); p.click("#resetYes"); p.wait_for_timeout(80)
+    check(all(s.get("example") for s in app.stored()["sessions"]), "확인 후 초기화되지 않음")
+
+def test_clear_draft_asks_only_with_sets(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout(); app.pick("squat", "strength")
+    app.tab("set"); p.locator("#p-set details[data-key='data'] summary").click(); p.wait_for_timeout(60)
+    p.click("#clearDraft"); p.wait_for_timeout(60)
+    check(p.locator("#draftConfirm").count() == 0 and app.stored()["draft"] is None, "기록한 세트가 없는데 물음")
+    app.tab("today"); app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.log_top("squat", 3)
+    app.tab("set"); p.click("#clearDraft"); p.wait_for_timeout(60)
+    check(p.locator("#draftConfirm").count() == 1 and "1세트" in p.inner_text("#draftConfirm"), "기록한 세트가 있는데 묻지 않음")
+    p.click("#draftNo"); p.wait_for_timeout(60)
+    check(app.stored()["draft"]["log"]["squat"]["reps"] == 3, "취소했는데 비워짐")
+    p.click("#clearDraft"); p.wait_for_timeout(60); p.click("#draftYes"); p.wait_for_timeout(80)
+    check(app.stored()["draft"] is None, "확인 후 비워지지 않음")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]

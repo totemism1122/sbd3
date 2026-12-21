@@ -2209,8 +2209,12 @@ function bindLog(){
   });
   root.querySelectorAll("[data-del]").forEach(function(b){
     b.addEventListener("click", function(){
-      S.sessions = S.sessions.filter(function(s){ return s.id !== b.getAttribute("data-del"); });
-      persist(); render(); toast("삭제했습니다");
+      var id = b.getAttribute("data-del"), d = parseISO(S.sessions.filter(function(s){ return s.id === id; })[0].date);
+      askModal({id:"delConfirm", title:(d.getMonth()+1)+"/"+d.getDate()+" 세션을 지울까요?", html:'<p>되돌릴 수 없습니다.</p>',
+                yes:"삭제", yesId:"delYes", no:"취소", noId:"delNo", onYes:function(){
+        S.sessions = S.sessions.filter(function(s){ return s.id !== id; });
+        persist(); render(); toast("삭제했습니다");
+      }});
     });
   });
   bindSpark();
@@ -2437,12 +2441,20 @@ function renderSettings(){
   el("clearEx").addEventListener("click", function(){
     S.sessions = S.sessions.filter(function(s){ return !s.example; }); persist(); render(); toast("예시 데이터를 지웠습니다");
   });
+  /* 진행 중 입력 비우기 — 기록한 세트가 있을 때만 묻습니다 */
   el("clearDraft").addEventListener("click", function(){
-    resetToday(); persist(); render(); toast("진행 중이던 입력을 비웠습니다");
+    var clear = function(){ resetToday(); persist(); render(); toast("진행 중이던 입력을 비웠습니다"); }, n = loggedSetCount();
+    if(!n) return clear();
+    askModal({id:"draftConfirm", title:"진행 중 입력 비우기", html:'<p>오늘 기록한 <b>'+n+'세트</b>가 지워집니다.</p>',
+              yes:"비우기", yesId:"draftYes", no:"취소", noId:"draftNo", onYes:clear});
   });
   el("resetAll").addEventListener("click", function(){
-    S = JSON.parse(JSON.stringify(DEFAULT)); S.sessions = seedSessions(); S.config.deloadAnchor = weekStart();
-    resetToday(); persist(); render(); toast("초기화했습니다");
+    var n = S.sessions.filter(function(s){ return !s.example; }).length;
+    askModal({id:"resetConfirm", title:"전체 초기화", html:'<p>세션 <b>'+n+'건</b>과 기준 1RM이 모두 지워집니다.</p>',
+              yes:"초기화", yesId:"resetYes", no:"취소", noId:"resetNo", onYes:function(){
+      S = JSON.parse(JSON.stringify(DEFAULT)); S.sessions = seedSessions(); S.config.deloadAnchor = weekStart();
+      resetToday(); persist(); render(); toast("초기화했습니다");
+    }});
   });
 }
 
