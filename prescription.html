@@ -2226,8 +2226,9 @@ function sparkline(lift){
   var pts = trendPts(lift);
   var name = LIFTS[lift].name;
   if(pts.length < 2){
-    return '<div class="spark"><div class="spark-head"><b>'+name+'</b><span>기록 '+pts.length+'회</span></div>'+
-      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p>'+histHTML(lift)+'</div>';
+    var hist = histHTML(lift);   /* 목록이 있으면 '기록 n회'는 목록 쪽 하나만 */
+    return '<div class="spark"><div class="spark-head"><b>'+name+'</b>'+(hist ? '' : '<span>기록 0회</span>')+'</div>'+
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 2px">'+(hasHighRepVolume(lift) ? '볼륨 기록은 추이에서 뺍니다 (추정 오차가 큼)' : '추이를 그리려면 기록이 2회 이상 필요합니다.')+'</p>'+hist+'</div>';
   }
   var W=600,H=78,PL=58,PR=46,PT=12,PB=16;   /* 왼쪽 여백에 첫 값 */
   var vals = pts.map(function(p){ return p.v; });

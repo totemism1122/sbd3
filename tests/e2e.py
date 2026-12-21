@@ -780,6 +780,13 @@ def test_total3_uses_best_e1rm(app):
     p = app.open("2026-10-07", state(sessions=[])); app.tab("log")
     check(p.locator(".total3 .sum b").inner_text() == "–", "기록이 없는데 3대 합에 숫자가 나옴")
 
+def test_spark_head_has_no_conflicting_count(app):
+    # 추이 점이 2개 미만이어도 기록이 있으면 머리말에 '기록 0회'를 따로 적지 않음 (아래 목록의 '기록 n회'와 엇갈림)
+    p = app.open("2026-10-08", trend_state()); app.tab("log")
+    head = p.locator(".spark", has_text="데드리프트").locator(".spark-head").inner_text()
+    check("기록" not in head, f"머리말 기록 수가 목록과 엇갈림: {head}")
+    check("기록 0회" in p.locator(".spark", has_text="벤치프레스").locator(".spark-head").inner_text(), "기록이 없는 종목의 머리말이 바뀜")
+
 def main():
     names = [n for n in globals() if n.startswith("test_")]
     if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
