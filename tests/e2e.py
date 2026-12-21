@@ -359,7 +359,7 @@ def test_clear_draft_asks_only_with_sets(app):
 
 def test_save_warns_unapplied_top_set(app):
     p = app.open("2026-10-07", state())
-    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.log_top("bench", 3)
+    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.focus("bench"); app.log_top("bench", 3)
     app.pick("squat", "strength"); app.focus("squat"); p.fill('[data-log="squat"][data-f="reps"]', "3")
     app.save()
     check(p.locator("#saveConfirm").count() == 1 and "스쿼트 탑세트" in p.inner_text("#saveConfirm"), "적었는데 확정 안 된 탑세트를 묻지 않음")
@@ -386,7 +386,7 @@ def test_save_no_warn_for_untouched(app):
 
 def test_save_warns_touched_acc_and_escapes_name(app):
     p = app.open("2026-10-07", state())
-    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.log_top("bench", 3)
+    app.readiness(4); app.start_workout(); app.pick("bench", "strength"); app.focus("bench"); app.log_top("bench", 3)
     app.focus("acc"); p.click("#accAdd"); p.wait_for_timeout(60)
     j = p.locator(".acc").count() - 1
     p.fill(f"[data-acc='{j}'][data-f='name']", '<b>x"'); p.dispatch_event(f"[data-acc='{j}'][data-f='name']", "change"); p.wait_for_timeout(60)
@@ -489,6 +489,38 @@ def test_settings_rm_marks_known_and_week_skips_unknown(app):
     check(p.locator("[data-warn='bench']").count() == 0 and p.locator("[data-warn='deadlift']").count() == 1, "기준 무게 없는 종목에 주간 '!'가 붙음")
     app.tab("set"); p.fill('[data-rm="bench"]', "90"); p.dispatch_event('[data-rm="bench"]', "change"); p.wait_for_timeout(80)
     check(app.stored()["config"]["rmKnown"]["bench"] is True, "설정 탭에서 1RM을 넣었는데 rmKnown이 거짓")
+
+def picks(p):
+    return {k: next((m for m in ["strength", "volume", "light"] if p.locator(f'[data-pick="{k}"][data-m="{m}"][aria-pressed="true"]').count()), None)
+            for k in ["squat", "bench", "deadlift"]}
+
+def test_recommend_skips_yesterday_lower(app):
+    p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-06", {"squat": lift(120, 3, 2)})]))
+    app.readiness(4); app.start_workout()
+    check(picks(p) == {"squat": None, "bench": "strength", "deadlift": None}, f"어제 스쿼트인데 추천이 틀림: {picks(p)}")
+
+def test_recommend_deficit_and_volume(app):
+    sq = dict(lift(120, 3, 2, back=[3, 3, 3, 3]), backPct=80)            # 이번 주 스쿼트 ≥80% 5세트(하한 4 채움)
+    p = app.open("2026-10-09", state(sessions=[sess("a", "2026-10-06", {"squat": sq})]))
+    app.readiness(4); app.start_workout()
+    check(picks(p) == {"squat": None, "bench": "strength", "deadlift": "strength"}, f"부족분 기준 추천이 틀림: {picks(p)}")
+    bn = dict(lift(85, 3, 2, back=[3, 3, 3, 3]), backPct=80)             # 벤치 5세트 = 하한 5 → 볼륨
+    p = app.open("2026-10-09", state(sessions=[sess("b", "2026-10-07", {"bench": bn})]))
+    app.readiness(4); app.start_workout()
+    check(picks(p)["bench"] == "volume", f"하한을 채운 종목이 볼륨이 아님: {picks(p)}")
+
+def test_recommend_monday_after_sunday_and_unknown(app):
+    p = app.open("2026-10-12", state(sessions=[sess("a", "2026-10-11", {"deadlift": lift(150, 3, 2)})],
+                                     known={"squat": True, "bench": False, "deadlift": True}))
+    app.readiness(4); app.start_workout()
+    check(picks(p) == {"squat": None, "bench": None, "deadlift": None}, f"월요일·기준 무게 없는 종목 처리 틀림: {picks(p)}")
+
+def test_recommend_keeps_user_choice(app):
+    p = app.open("2026-10-07", state())
+    app.readiness(4); app.start_workout()
+    app.pick("bench", "")
+    app.reload()
+    check(picks(p)["bench"] is None and picks(p)["squat"] == "strength", f"사용자가 바꾼 선택이 덮어써짐: {picks(p)}")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]

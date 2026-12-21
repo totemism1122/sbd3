@@ -995,6 +995,33 @@ function recommendAcc(tier){
   return out.slice(0, 3);
 }
 
+/* 오늘 할 종목·모드 추천 — [운동 시작] 때 아무것도 고르지 않았으면 한 번 미리 골라 둡니다.
+   어제 무겁게 한 종목 제외 · 스쿼트·데드는 하루 하나(어제 한쪽을 했으면 둘 다 제외) ·
+   이번 주 ≥80% 세트가 하한 미만이면 근력, 채웠으면 볼륨. 등급·디로드는 처방이 이미 반영하므로 여기서 바꾸지 않습니다. */
+function recommendPicks(){
+  var real = realSessions(), w = weekHeavySets(true), yday = addDaysISO(todayISO(), -1);
+  var heavyOn = function(s, k){ return s.lifts[k] && s.lifts[k].mode !== "light"; };
+  var lastHeavy = function(k){
+    for(var i = real.length-1; i >= 0; i--) if(heavyOn(real[i], k)) return real[i].date;
+    return "";
+  };
+  var y = {};
+  real.filter(function(s){ return s.date === yday; }).forEach(function(s){ LIFT_ORDER.forEach(function(k){ if(heavyOn(s, k)) y[k] = true; }); });
+  var ok = function(k){ return S.config.rmKnown[k] && !y[k]; };
+  var gap = function(k){ return WEEK_TARGET[k][0] - (w[k] || 0); };
+  var out = {squat:null, bench:null, deadlift:null}, lower = null;
+  if(!y.squat && !y.deadlift){
+    var c = ["squat", "deadlift"].filter(ok);
+    if(c.length === 2){
+      var ls = lastHeavy("squat"), ld = lastHeavy("deadlift");
+      lower = gap("deadlift") > gap("squat") ? "deadlift" : gap("squat") > gap("deadlift") ? "squat" : ld < ls ? "deadlift" : "squat";
+    }else lower = c[0] || null;
+  }
+  if(lower) out[lower] = gap(lower) > 0 ? "strength" : "volume";
+  if(ok("bench")) out.bench = gap("bench") > 0 ? "strength" : "volume";
+  return out;
+}
+
 /* e1RM 정체 감지 */
 function stallFor(lift){
   var pts = S.sessions.filter(function(s){ return s.lifts && s.lifts[lift] && s.lifts[lift].e1rm; })
@@ -1641,7 +1668,10 @@ function bindToday(){
   if(go) go.addEventListener("click", function(){
     if(started) return;
     go.disabled = true;
-    fadeSwap(root, function(){ started = true; accList = null; saveDraft(); renderToday(); });
+    fadeSwap(root, function(){
+      if(LIFT_ORDER.every(function(k){ return !picked[k]; })) picked = recommendPicks();
+      started = true; accList = null; saveDraft(); renderToday();
+    });
   });
   root.querySelectorAll("[data-focus]").forEach(function(b){
     b.addEventListener("click", function(){ focus = b.getAttribute("data-focus"); saveDraft(); renderToday(); });
