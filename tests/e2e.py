@@ -15,11 +15,14 @@ LS_KEY = "rx3-state-v3"
 def check(cond, msg):
     if not cond: raise AssertionError(msg)
 
-def state(anchor="2026-10-05", deload_week=None, sessions=None, draft=None, rm=None, cycle=1):
-    return {"v": 3, "updatedAt": 1,
-            "config": {"barKg": 20, "oneRM": rm or {"squat": 140, "bench": 100, "deadlift": 170},
-                       "deloadAnchor": anchor, "deloadWeek": deload_week, "cycle": cycle},
-            "sessions": sessions or [], "draft": draft}
+def state(anchor="2026-10-05", deload_week=None, sessions=None, draft=None, rm=None, cycle=1, rm_set=True, known=None):
+    """rm_set=True: 기준 무게를 정한 기존 사용자(기본). None: 두 필드를 넣지 않음(예전 버전 저장 → migrate가 판단)."""
+    cfg = {"barKg": 20, "oneRM": rm or {"squat": 140, "bench": 100, "deadlift": 170},
+           "deloadAnchor": anchor, "deloadWeek": deload_week, "cycle": cycle}
+    if rm_set is not None:
+        cfg["rmSet"] = rm_set
+        cfg["rmKnown"] = known or {"squat": rm_set, "bench": rm_set, "deadlift": rm_set}
+    return {"v": 3, "updatedAt": 1, "config": cfg, "sessions": sessions or [], "draft": draft}
 
 def sess(id, date, lifts, acc=None, tier="neutral", score=20):
     return {"id": id, "date": date, "tier": tier, "score": score, "acc": acc or [], "lifts": lifts}
@@ -421,6 +424,54 @@ def test_readiness_wording(app):
     t = p.inner_text("#p-today")
     check("근육 · 관절 컨디션" in t and "정신적 여유 (스트레스 적음)" in t, f"문항 문구가 바뀌지 않음: {t[:200]}")
     check(p.get_attribute('[data-q="sleepDur"][data-v="5"]', "title") == "7시간 이상", "수면 5번이 '7시간 이상'이 아님")
+
+def test_first_run_setup_card(app):
+    p = app.open("2026-10-07")                       # 새 사용자(예시 6건)
+    card = p.locator("#rmSetup")
+    check(card.is_visible() and card.bounding_box()["y"] < p.locator("[data-q]").first.bounding_box()["y"], "기준 무게 카드가 피로도 위에 없음")
+    p.click('[data-rmhow="squat"][data-v="rm"]'); p.fill('[data-rmin="squat"][data-f="rm"]', "100")
+    p.click('[data-rmhow="bench"][data-v="set"]'); p.fill('[data-rmin="bench"][data-f="w"]', "60"); p.fill('[data-rmin="bench"][data-f="r"]', "5")
+    p.click("#rmSetupSave"); p.wait_for_timeout(60)
+    check(p.locator("#rmSetup").is_visible(), "RIR을 고르지 않았는데 저장됨")
+    p.select_option('[data-rmin="bench"][data-f="rir"]', "2")
+    check("74" in p.inner_text('[data-rmest="bench"]'), "최근 세트 추정값(60×5 @2 → 74)이 안 보임")
+    p.click('[data-rmhow="deadlift"][data-v="later"]'); p.click("#rmSetupSave"); p.wait_for_timeout(80)
+    c = app.stored()["config"]
+    check(c["oneRM"] == {"squat": 100, "bench": 74, "deadlift": 170} and c["rmKnown"] == {"squat": True, "bench": True, "deadlift": False} and c["rmSet"], f"저장 값이 틀림: {c}")
+    ss = app.stored()["sessions"]
+    check(len(ss) == 6 and all(s.get("example") for s in ss), "기준 무게만 정했는데 세션이 생김")
+    check(p.locator("#rmSetup").count() == 0, "저장 후에도 카드가 남음")
+
+def test_setup_all_later_closes_card(app):
+    p = app.open("2026-10-07")
+    for k in ["squat", "bench", "deadlift"]: p.click(f'[data-rmhow="{k}"][data-v="later"]')
+    p.click("#rmSetupSave"); p.wait_for_timeout(60)
+    c = app.stored()["config"]
+    check(c["rmSet"] and not any(c["rmKnown"].values()) and p.locator("#rmSetup").count() == 0, f"모두 나중에 → 카드가 닫히지 않음: {c}")
+
+def test_setup_card_migration(app):
+    p = app.open("2026-10-07", state(rm_set=None))
+    check(p.locator("#rmSetup").count() == 1, "새 사용자에게 카드가 없음")
+    p = app.open("2026-10-07", state(rm_set=None, sessions=[sess("a", "2026-10-01", {"squat": lift(120, 3, 2)})]))
+    check(p.locator("#rmSetup").count() == 0 and all(app.stored()["config"]["rmKnown"].values()), "기존 사용자(실제 세션)에게 카드가 뜸")
+    p = app.open("2026-10-07", state(rm_set=None, rm={"squat": 150, "bench": 100, "deadlift": 170}))
+    check(p.locator("#rmSetup").count() == 0, "1RM을 바꿔 둔 사용자에게 카드가 뜸")
+
+def test_restore_old_backup_is_existing_user(app):
+    p = app.open("2026-10-07")
+    app.tab("set"); p.locator("#p-set details[data-key='data'] summary").click(); p.wait_for_timeout(60)
+    bk = state(rm_set=None, sessions=[sess("r1", "2026-09-01", {"bench": lift(80, 5, 2)})])
+    p.fill("#restoreIn", json.dumps({"config": bk["config"], "sessions": bk["sessions"]}))
+    p.click("#restoreCheck"); p.wait_for_timeout(60); p.click("#restoreApply"); p.wait_for_timeout(100)
+    app.tab("today")
+    check(p.locator("#rmSetup").count() == 0 and app.stored()["config"]["rmSet"] is True, "예전 백업을 복원했는데 새 사용자 카드가 뜸")
+
+def test_reset_all_returns_setup_card(app):
+    p = app.open("2026-10-07", state())
+    app.tab("set"); p.locator("#p-set details[data-key='data'] summary").click(); p.wait_for_timeout(60)
+    p.click("#resetAll"); p.wait_for_timeout(60); p.click("#resetYes"); p.wait_for_timeout(80)
+    app.tab("today")
+    check(p.locator("#rmSetup").count() == 1 and app.stored()["config"]["rmSet"] is False, "전체 초기화 후 새 사용자 상태가 아님")
 
 def main():
     names = [n for n in globals() if n.startswith("test_")]
