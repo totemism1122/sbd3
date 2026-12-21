@@ -795,12 +795,15 @@ def test_summary_third_tile_high_rep_volume_only(app):
     check(t[-1] == "2 볼륨 세트", f"고반복 볼륨만 한 날의 셋째 칸이 볼륨 세트가 아님: {t}")
 
 def test_session_edit_rir_labels_match_today(app):
+    app.new_context(viewport={"width": 390, "height": 844})
     p = app.open("2026-10-07", state(sessions=[sess("a", "2026-10-05", {"squat": lift(120, 3, 0)})]))
     app.tab("log"); p.locator("#p-log details[data-key='log'] summary").click(); p.wait_for_timeout(60)
     p.click("[data-edit='a']"); p.wait_for_timeout(60)
     opts = p.locator('[data-ef="rir"][data-lift="squat"] option').all_inner_texts()
     check(opts == ["0회 · 더는 못 함", "1회", "2회", "3회", "4회", "5회 이상"], f"세션 수정의 남은 여유 문구가 오늘 탭과 다름: {opts}")
     check(p.locator('[data-ef="rir"][data-lift="squat"]').input_value() == "0", "저장된 여유가 골라져 있지 않음")
+    w = p.locator('[data-ef="rir"][data-lift="squat"]').evaluate("e => { var a = e.offsetWidth; e.style.width = 'max-content'; return [a, e.offsetWidth]; }")
+    check(w[0] >= w[1], f"휴대폰 폭에서 남은 여유 문구가 잘림: {w}")
 
 def test_setup_all_later_shows_no_saved_toast(app):
     p = app.open("2026-10-07")
@@ -827,6 +830,8 @@ def test_save_with_nothing_confirmed_says_so_at_once(app):
     t = p.inner_text("#saveConfirm")
     check("기록할 세트가 없습니다" in t and "스쿼트 탑세트" in t, f"저장할 것이 없다는 안내가 바로 나오지 않음: {t}")
     check(p.locator("#saveAnyway").count() == 0, "저장할 것이 없는데 [그대로 저장]이 있음")
+    w = p.eval_on_selector("#saveBack", "b => [b.offsetWidth, b.parentNode.offsetWidth]")
+    check(w[0] == w[1], f"버튼이 하나뿐인데 폭을 다 채우지 않음: {w}")
     p.click("#saveBack"); p.wait_for_timeout(60)
     check(p.locator("#modalWrap").count() == 0 and len(app.stored()["sessions"]) == 0, "돌아가기로 닫히지 않음")
 

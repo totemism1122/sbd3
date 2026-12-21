@@ -349,7 +349,8 @@ button.cday:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .sc-edit{display:grid; gap:10px}
 .erow{display:grid; gap:6px}
 .erow > b{font-size:13px}
-.egrid{display:grid; grid-template-columns:1fr 1fr 2fr; gap:6px}
+.egrid{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.egrid .wide{grid-column:1/-1}
 .aset.edit{grid-template-columns:20px 1fr 12px 1fr}
 
 /* personal best popup */
@@ -378,6 +379,7 @@ button.cday:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .mcard p{margin:0; font-size:13.5px; color:var(--ink-2)}
 .mcard ul{margin:0; padding-left:18px; font-size:13.5px; display:grid; gap:4px}
 .mbtns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.mbtns .btn:only-child{grid-column:1/-1}
 
 /* rest timer */
 .rest{
@@ -2365,7 +2367,7 @@ function sessionEditHTML(s){
     html += '<div class="erow"><b>'+LIFTS[k].name+' · 탑세트 '+l.weight+'kg</b><div class="egrid">'+
       '<label class="fld">반복<input type="number" min="1" max="20" data-ef="reps" data-lift="'+k+'" value="'+l.reps+'"></label>'+
       '<label class="fld">RIR<select data-ef="rir" data-lift="'+k+'">'+RIR_OPTS.map(function(o){ return '<option value="'+o[0]+'"'+(+l.rir===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></label>'+
-      '<label class="fld">백오프 반복 (쉼표)<input type="text" inputmode="numeric" data-ef="back" data-lift="'+k+'" value="'+(l.backReps || []).join(', ')+'" placeholder="'+
+      '<label class="fld wide">백오프 반복 (쉼표)<input type="text" inputmode="numeric" data-ef="back" data-lift="'+k+'" value="'+(l.backReps || []).join(', ')+'" placeholder="'+
         (Array.isArray(l.backReps) ? '예: 3, 3, 3' : '예전 기록 · 비우면 그대로')+'"></label></div></div>';
   });
   (s.acc || []).forEach(function(a, ai){
