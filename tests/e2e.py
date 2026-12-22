@@ -2,10 +2,11 @@
 
 실행: python3 tests/e2e.py            # 전체
       python3 tests/e2e.py acc        # 이름에 'acc'가 들어간 테스트만
+      python3 tests/e2e.py -j 1       # 나누지 않고 하나씩 (기본은 다섯 묶음을 동시에)
       RX_APP=site/index.html python3 tests/e2e.py   # 사이트 빌드 결과물 검증
 각 테스트는 localStorage에 상태를 직접 주입하고 시계를 고정해 결정적으로 동작한다.
 """
-import json, os, pathlib, sys, traceback
+import json, os, pathlib, subprocess, sys, traceback
 from datetime import datetime
 from playwright.sync_api import sync_playwright
 
@@ -866,9 +867,24 @@ def test_history_row_fits_phone(app):
     check(w[0] <= w[1], f"긴 기록 줄이 넘침: {w}")
     check("10·10·10·10" in d.locator(".hrow").inner_text(), "세트 글이 잘림")
 
+def run_split(names, jobs):
+    """테스트끼리는 브라우저 문맥이 따로라 서로 영향이 없음 → 묶음마다 이 파일을 따로 실행"""
+    procs = [subprocess.Popen([sys.executable, __file__, "-only", ",".join(names[i::jobs])], stdout=subprocess.PIPE, text=True) for i in range(jobs)]
+    outs = [q.communicate()[0] for q in procs]
+    lines = [l for o in outs for l in o.splitlines() if l.startswith(("PASS", "FAIL"))]
+    for l in sorted(lines, reverse=True): print(l)
+    ok = sum(l.startswith("PASS") for l in lines)
+    print(f"\n{ok}/{len(names)} passed")
+    sys.exit(0 if ok == len(names) and not any(q.returncode for q in procs) else 1)
+
 def main():
-    names = [n for n in globals() if n.startswith("test_")]
-    if len(sys.argv) > 1: names = [n for n in names if any(a in n for a in sys.argv[1:])]
+    names, args, jobs = [n for n in globals() if n.startswith("test_")], sys.argv[1:], 5
+    if args[:1] == ["-only"]: names, jobs = args[1].split(","), 1
+    else:
+        if args[:1] == ["-j"]: jobs, args = int(args[1]), args[2:]
+        if args: names = [n for n in names if any(a in n for a in args)]
+        jobs = min(jobs, len(names))
+        if jobs > 1: run_split(names, jobs)
     failed = 0
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
