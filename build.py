@@ -26,72 +26,39 @@ HEAD_EXTRA = '''<meta charset="utf-8">
 CSS_EXTRA = '''<style>
 html{-webkit-text-size-adjust:100%}
 img{max-width:100%}
-body{padding-bottom:env(safe-area-inset-bottom)}
-.masthead .wrap{padding-top:calc(18px + env(safe-area-inset-top))}
-.utilbar{display:flex; gap:6px; align-items:center}
-.themebtn{
-  appearance:none; cursor:pointer; border:1px solid var(--line-2); background:var(--surface);
-  color:var(--ink-2); border-radius:7px; padding:6px 10px; font-size:12px; font-weight:600;
-  font-family:var(--f-body); white-space:nowrap;
-}
-.themebtn:hover{border-color:var(--ink-3)}
-.themebtn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.themebtn.cta{background:var(--accent); border-color:var(--accent); color:var(--accent-on)}
 </style>
 '''
 
 TAIL = '''
 <script>
 (function(){
-  /* ---- 테마: 시스템 / 라이트 / 다크 순환 ---- */
-  var KEY = "rx3-theme";
-  var modes = [
-    {v:"system", t:"테마 · 시스템"},
-    {v:"light",  t:"테마 · 라이트"},
-    {v:"dark",   t:"테마 · 다크"}
-  ];
-  function get(){ try{ return localStorage.getItem(KEY) || "system"; }catch(e){ return "system"; } }
-  function apply(v){
-    if(v === "system") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", v);
+  /* ---- 화면 밝기 · 앱 설치: 설정 목록의 #hostRows 자리에 두 줄로 붙습니다 ---- */
+  var KEY = "rx3-theme", MODES = {system:"휴대폰 설정", light:"밝게", dark:"어둡게"}, NEXT = {system:"light", light:"dark", dark:"system"};
+  var host = null, deferred = null;
+  function get(){ try{ var v = localStorage.getItem(KEY); return MODES[v] ? v : "system"; }catch(e){ return "system"; } }
+  function apply(){
+    if(get() === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", get());
   }
-  var bar = document.createElement("div");
-  bar.className = "utilbar";
-  var tb = document.createElement("button");
-  tb.className = "themebtn";
-  tb.type = "button";
-  bar.appendChild(tb);
-  function paint(){
-    var v = get();
-    apply(v);
-    tb.textContent = (modes.filter(function(m){ return m.v === v; })[0] || modes[0]).t;
+  function row(id, name, val){
+    return '<div class="row"><button type="button" class="hit" id="' + id + '" aria-label="' + name + ' ' + val + '"></button><span class="nm">' + name + '</span><span class="val" style="font-size:16px;grid-column:2/4">' + val + '</span></div>';
   }
-  tb.addEventListener("click", function(){
-    var v = get();
-    var i = modes.map(function(m){ return m.v; }).indexOf(v);
-    var next = modes[(i + 1) % modes.length].v;
-    try{ localStorage.setItem(KEY, next); }catch(e){}
-    paint();
-  });
-  paint();
-
-  /* ---- 홈 화면 설치 ---- */
-  var deferred = null;
-  var ib = document.createElement("button");
-  ib.className = "themebtn cta"; ib.type = "button"; ib.textContent = "앱으로 설치"; ib.hidden = true;
-  bar.appendChild(ib);
-  window.addEventListener("beforeinstallprompt", function(e){
-    e.preventDefault(); deferred = e; ib.hidden = false;
-  });
-  ib.addEventListener("click", function(){
+  function draw(){
+    if(!host || !host.isConnected) return;
+    host.innerHTML = row("themeRow", "화면 밝기", MODES[get()]) + (deferred ? row("installRow", "앱으로 설치", "") : "");
+  }
+  window.rx3HostRows = function(node){ host = node; draw(); };
+  document.addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest("#themeRow,#installRow");
+    if(!b) return;
+    if(b.id === "themeRow"){ try{ localStorage.setItem(KEY, NEXT[get()]); }catch(x){} apply(); draw(); return; }
     if(!deferred) return;
     deferred.prompt();
-    deferred.userChoice.finally(function(){ deferred = null; ib.hidden = true; });
+    deferred.userChoice.finally(function(){ deferred = null; draw(); });
   });
-  window.addEventListener("appinstalled", function(){ ib.hidden = true; });
-
-  var host = document.querySelector(".masthead .wrap");
-  if(host) host.appendChild(bar);
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferred = e; draw(); });
+  window.addEventListener("appinstalled", function(){ deferred = null; draw(); });
+  apply();
 
   /* ---- 서비스 워커 ---- */
   if("serviceWorker" in navigator && location.protocol !== "file:"){
