@@ -182,7 +182,7 @@ svg.ic{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.4
 .orow svg{color:var(--ink-3)} .orow.done svg{color:var(--good)}
 .asets{display:grid; gap:8px; margin:8px -12px 0}
 .aset{display:grid; grid-template-columns:1fr 1fr 32px; gap:12px; align-items:center; min-height:60px; padding:0 16px; border-radius:16px; color:var(--ink-3); font-size:18px; width:100%; text-align:left}
-.aset label{display:flex; align-items:baseline; gap:5px; min-width:0}
+.aset label{white-space:nowrap; display:flex; align-items:baseline; gap:5px; min-width:0}
 .aset label:nth-child(2){justify-content:flex-end}
 .aset input{min-width:44px; min-height:44px; border:0; border-bottom:1.5px solid var(--line); background:none; border-radius:0; padding:0; font-size:20px; text-align:left; color:var(--ink-3)}
 .aset label:nth-child(2) input{text-align:right}
@@ -191,6 +191,7 @@ svg.ic{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.4
 .aset.now input{font-size:26px; font-weight:700; color:var(--ink); border-bottom-color:var(--line-2)}
 .aset.done svg{color:var(--good)} .aset.done .r{text-align:right}
 /* 요약 */
+.sumcard.wait{visibility:hidden}   /* 최고 기록 카드를 닫은 뒤에 숫자가 올라가도록 */
 .sumn{display:flex; align-items:baseline; gap:8px; margin:clamp(8px,4vh,40px) 0 clamp(8px,2vh,18px); line-height:1}
 .sumn b{font-size:clamp(68px,11vh,92px); letter-spacing:-.02em}
 .sumn span{font-size:18px; color:var(--ink-2)}
@@ -280,7 +281,7 @@ button.cday{font-weight:700}
 .day .dh{display:flex; align-items:center; gap:8px; min-height:44px; font-size:14px; color:var(--ink-2)}
 .day .dh .link{margin-left:auto; font-size:14px}
 .dl-l{padding:7px 0} .dl-l + .dl-l{border-top:1px solid var(--line)}
-.dl-l .h{display:flex; justify-content:space-between; align-items:baseline; font-size:17px; font-weight:700; gap:10px}
+.dl-l .h{display:flex; justify-content:space-between; align-items:baseline; font-size:17px; font-weight:700; gap:10px} .dl-l .h span + span{flex:none; white-space:nowrap}
 .dl-l .s{display:flex; justify-content:space-between; gap:10px; font-size:14px; color:var(--ink-2); margin-top:3px}
 .pickl{position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; min-height:52px; padding:0 16px; border-radius:13px; font-size:16px; color:var(--ink-2)}
 .pickl .hit{position:absolute; inset:0; border-radius:13px; width:100%}
@@ -311,7 +312,7 @@ button.cday{font-weight:700}
 .fxbit{position:absolute; z-index:1; pointer-events:none; border-radius:2px; animation:bit 1.7s cubic-bezier(.15,.7,.4,1) both}
 .prwrap.out{animation:dimOut .2s ease both} .prwrap.out .prcard{animation:prOut .2s ease both}
 .rest{position:fixed; z-index:70; left:50%; transform:translateX(-50%); bottom:calc(10px + 66px + env(safe-area-inset-bottom)); width:min(382px, calc(100vw - 48px)); min-height:52px; display:flex; align-items:center; gap:14px; padding:0 18px; border-radius:14px; background:var(--ink); color:var(--bg); font-size:14px}
-.rest b{font-size:20px} .rest span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.rest b{font-size:20px; flex:none; white-space:nowrap} .rest span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .rest.done{background:var(--warn)}
 .ghost{position:absolute; left:0; right:0; pointer-events:none; z-index:3}
 .flash{position:fixed; inset:0; z-index:90; background:var(--ink); pointer-events:none; animation:flash .55s ease-out both}
@@ -325,11 +326,12 @@ button.cday{font-weight:700}
 .play .warnmark span{animation:popIn .3s cubic-bezier(.34,1.56,.64,1) .75s both}
 .play .cday .d{animation:popIn .3s cubic-bezier(.34,1.4,.64,1) calc(var(--i,0)*.05s) both} .play .cday:not(button) .d{animation:none}
 .play .bar{transform-box:fill-box; transform-origin:50% 100%; animation:growY .4s cubic-bezier(.2,.8,.3,1) calc(var(--i,0)*.05s) both}
+.play .barv{animation:dimIn .25s ease-out calc(var(--i,0)*.05s + .25s) both}
 .play .pt{transform-box:fill-box; transform-origin:50% 50%; animation:popIn .3s cubic-bezier(.34,1.56,.64,1) calc(var(--i,0)*.02s) both}
 .play .lastv{animation:popIn .3s cubic-bezier(.34,1.56,.64,1) .6s both; transform-box:fill-box; transform-origin:50% 50%}
 .warnpop.in{animation:tipIn .18s cubic-bezier(.2,.8,.3,1) both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none !important; animation:none !important}}
-@media (max-height:700px){.pickl{min-height:46px} .sheet{padding-top:14px} .scr{padding-top:calc(12px + env(safe-area-inset-top))} .quest h1{margin:10px 0 14px; font-size:25px} .opts{gap:9px} .rir{min-height:26px}}
+@media (max-height:700px){.pickrow{padding:11px 0} .pickl{min-height:46px} .sheet{padding-top:14px} .scr{padding-top:calc(12px + env(safe-area-inset-top))} .quest h1{margin:10px 0 14px; font-size:25px} .opts{gap:9px} .rir{min-height:26px}}
 @media (max-width:350px){.app{--pad:18px} .quest h1{font-size:23px}}
 </style>
 <style>
@@ -539,6 +541,7 @@ function migrate(o){
   delete o.config.plates["25"];
   if(!o.config.deloadAnchor) o.config.deloadAnchor = weekStart();
   if(typeof o.config.cycle !== "number") o.config.cycle = 1;
+  o.config.barKg = +o.config.barKg > 0 ? +o.config.barKg : 20;
   if(!o.sessions) o.sessions = [];
   o.sessions = o.sessions.filter(function(x){ return x && ISO_DATE.test(x.date); }).map(cleanSession);
   o.sessions.sort(function(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -568,7 +571,7 @@ function persist(){
 }
 
 /* 진행 중 세션 임시저장 */
-function newFlow(){ return {rec:false, warm:{}, open:{}, end:{}, stop:null, reps:{}, rir:{}, back:{}}; }
+function newFlow(){ return {rec:false, tier:null, warm:{}, open:{}, end:{}, stop:null, reps:{}, rir:{}, back:{}}; }
 function saveDraft(){
   S.draft = {date:todayISO(), readiness:readiness, started:started, picked:picked, log:todayLog, acc:accList, focus:focus, flow:flow,
              rest:{endsAt:rest.endsAt, sec:rest.sec, warm:rest.warm}};
@@ -599,7 +602,7 @@ function resetToday(){
   readiness = {sleepDur:null, sleepQual:null, soreness:null, stress:null, energy:null};
   picked = {squat:null, bench:null, deadlift:null};
   todayLog = {}; flow = newFlow(); accList = null; started = false; focus = null; summary = null;
-  qAt = null; edit = null; rmAt = 0; clearTimeout(qTimer);
+  qAt = null; edit = null; adding = null; rmAt = 0; clearTimeout(qTimer);
   if(tab === "today") views = [];
   restClear(); syncWakeLock();
 }
@@ -1172,7 +1175,7 @@ function goTab(name){
     askModal({id:"leaveConfirm", title:"바꾼 내용을 버릴까요?", yes:"버리기", yesId:"leaveYes", no:"계속 수정", noId:"leaveNo", onYes:function(){ keepView = null; goTab(name); }});
     return;
   }
-  var had = views.length; views = []; keepView = null; edit = null; closeTip();
+  var had = views.length; views = []; keepView = null; endEdit(); closeTip();
   if(had && name !== tab) renderTab();
   tab = name;
   each(document, ".tab", function(x){ x.setAttribute("aria-selected", String(x.getAttribute("data-tab") === name)); });
@@ -1371,9 +1374,12 @@ var WARM_SKIP = 99, TAP_GAP_MS = 300;   /* 같은 자리 버튼을 빠르게 두
 var qAt = null, qTimer = null;          /* 보고 있는 문항 (null = 아직 답하지 않은 첫 문항) */
 var rmAt = 0;                           /* 기준 무게 정하기의 몇 번째 종목 */
 var edit = null;                        /* 기록한 세트를 고치는 중 {k, i(-1 = 탑세트), reps, rir} */
-var actAt = -1e9;
+var actAt = -1e9, adding = null;   /* adding: '운동 추가' 화면에서 이름을 적는 중인 운동의 번호 */
 
-function tierNow(){ return applyOverride(tierFor(readinessTotal().total).tier); }
+/* 운동을 시작하면 등급을 고정하고(flow.tier), 세트를 기록하면 그때의 처방을 함께 둡니다(log.rx) —
+   운동 중에 기준 1RM·원판·예전 기록을 바꿔도 이미 한 세트의 무게와 오늘 등급이 바뀌지 않도록 */
+function tierNow(){ return (started && flow.tier) || applyOverride(tierFor(readinessTotal().total).tier); }
+function rxNow(k, tier){ var lg = todayLog[k]; return (lg && lg.rx) || prescribe(k, picked[k], tier); }
 function curTier(){ return readinessTotal().answered < 5 ? null : tierNow(); }
 
 /* 운동 중 항목 — 진행 세트 수와 완료 여부. 보조운동은 운동 하나가 한 항목 */
@@ -1381,7 +1387,7 @@ function todayItems(tier){
   var items = [];
   LIFT_ORDER.forEach(function(k){
     if(!picked[k]) return;
-    var rx = prescribe(k, picked[k], tier), lg = todayLog[k] || {}, it = {key:k, kind:rx.kind, rx:rx, label:LIFTS[k].name};
+    var rx = rxNow(k, tier), lg = todayLog[k] || {}, it = {key:k, kind:rx.kind, rx:rx, label:LIFTS[k].name};
     if(!S.config.rmKnown[k]){ it.ask = true; it.done = 0; it.total = 1; }   /* 기준 무게를 아직 안 정함 */
     else if(rx.kind === "light"){ it.done = Math.min(lg.setsDone || 0, rx.sets); it.total = rx.sets; }
     else{ it.done = (lg.reps != null ? 1 : 0) + Math.min((lg.back || []).length, rx.backSets); it.total = 1 + rx.backSets; }
@@ -1439,8 +1445,8 @@ function todayScreen(){
   if(resting()) return {s:"rest", items:items, it:it};
   if(flow.stop) return {s:"stop", items:items, it:it};
   if(it.kind === "acc") return {s:accKey(accList[it.i].name) ? "acc" : "accedit", arg:it.i, items:items, it:it};
-  if(it.kind === "light") return {s:"light", items:items, it:it};
   var lg = todayLog[it.key], wu = warmupFor(it.rx);
+  if(it.kind === "light") return !it.done && warmDone(it.key, wu) < wu.length ? {s:"warm", items:items, it:it, wu:wu} : {s:"light", items:items, it:it};
   if(lg && lg.reps != null) return {s:"back", items:items, it:it};
   if(flow.open[it.key]) return {s:"log", items:items, it:it};
   if(warmDone(it.key, wu) < wu.length) return {s:"warm", items:items, it:it, wu:wu};
@@ -1499,9 +1505,9 @@ function arrivePick(){
   saveDraft();
 }
 function tierTip(rt){
-  var info = tierFor(rt.total), t = applyOverride(info.tier);
+  var info = tierFor(rt.total), t = tierNow();
   return ['<b>'+rt.total+'점 · '+TIER[t].label+'</b> — '+esc(TIER[t].note), esc(info.basis),
-          info.tier !== t && '근육 · 관절 컨디션이 매우 나쁨이라 한 단계 내렸습니다.', !started && '운동을 시작하면 오늘 컨디션은 고정됩니다.'];
+          applyOverride(info.tier) !== info.tier && '근육 · 관절 컨디션이 매우 나쁨이라 한 단계 내렸습니다.', !started && '운동을 시작하면 오늘 컨디션은 고정됩니다.'];
 }
 function pickHTML(){
   var rt = readinessTotal(), tier = tierNow();
@@ -1533,7 +1539,7 @@ function setPick(k, m){
     ["warm","open","end","reps","rir","back"].forEach(function(f){ delete flow[f][k]; });
     if(flow.stop === k) flow.stop = null;
     if(focus === k) restClear();
-    if(!(accList || []).some(function(a){ return a.sets.some(function(x){ return x.done; }); })) accList = null;   /* 완료한 세트가 있으면 추천을 다시 만들지 않음 */
+    if(!(accList || []).some(function(a){ return a.touched || a.sets.some(function(x){ return x.done; }); })) accList = null;   /* 손댔거나 완료한 세트가 있으면 추천을 다시 만들지 않음 */
     if(started && accList === null) accList = recommendAcc(tierNow());
     if(!loggedSetCount()) focus = null;
     saveDraft(); renderToday();
@@ -1562,7 +1568,7 @@ function setHTML(x){
   }else if(s === "light"){
     kind = "경량 "+(it.done + 1)+" / "+it.total; kg = rx.weight; go = "light";
     body = '<p class="reps">'+rx.reps+'회</p><p class="rir">4회 이상 여유 남기기'+qMark("rir", rirTip(rx, k))+'</p>';
-    links = link("prev", "이전 세트");
+    links = it.done || warmupFor(rx).length ? link("prev", "이전 세트") : "";
   }else{
     kind = "백오프 "+(lg.back.length + 1)+" / "+rx.backSets; kg = backWeightFor(rx, lg); go = "back";
     body = stepHTML("back", flow.back[k] != null ? flow.back[k] : rx.backReps, "회", "sm")+'<p class="rir">목표 '+rx.backReps+'회'+qMark("rir", ['백오프는 최대 '+rx.backSets+'세트입니다. 첫 세트보다 20% 넘게 떨어지면 거기서 끝냅니다.',
@@ -1594,6 +1600,15 @@ function editHTML(items){
   return '<div class="scr set">'+liftSegs(it)+liftHead(it.label, "백오프 "+(edit.i + 1)+" 고치기")+'<div class="mid">'+kgBig(kg)+stepHTML("edit", edit.reps, "회", "sm")+
     '<p class="rir">'+link("delback", "이 세트 지우기")+'</p></div><div class="links">'+editLinks()+'</div>'+
     (flow.end[edit.k] && it.done < it.total ? '<div class="ctas">'+cta("resume", "세트 이어서", "soft")+cta("editok", "기록")+'</div>' : cta("editok", "기록"))+'</div>';
+}
+/* 고치던 값을 반영하고 마침 — [기록], 이전 세트, 다른 화면으로 갈 때 */
+function endEdit(){
+  var lg = edit && todayLog[edit.k];
+  if(lg && edit.reps != null){
+    if(edit.i < 0){ lg.reps = edit.reps; lg.rir = edit.rir; } else lg.back[edit.i] = edit.reps;
+    saveDraft();
+  }
+  edit = null;
 }
 function startEdit(k, i){
   var lg = todayLog[k], it = {k:k, i:i};
@@ -1668,7 +1683,7 @@ function orderHTML(x){
 }
 function summaryHTML(){
   var x = summary, extra = [x.vol && '볼륨 '+x.vol, x.acc && '보조 '+x.acc].filter(Boolean).join(' · ');
-  return '<div class="scr sumcard" id="sumCard"><div class="head"><h1>저장했습니다</h1></div>'+
+  return '<div class="scr sumcard'+((x.prs || [])[prShown] ? ' wait' : '')+'" id="sumCard"><div class="head"><h1>저장했습니다</h1></div>'+
     '<div class="sumn"><b id="sumSets">'+x.sets+'</b><span>세트</span>'+(extra ? '<span style="margin-left:auto;font-size:15px">'+extra+'</span>' : '')+'</div>'+
     '<p class="side">이번 주 80% 이상 세트</p><div class="wrows">'+LIFT_ORDER.map(function(k, i){
       var t = WEEK_TARGET[k], v = x.week[k] || 0, was = x.before[k] || 0, e = x.e1.filter(function(y){ return y.k === k; })[0];
@@ -1679,6 +1694,7 @@ function summaryHTML(){
 
 /* ---------- 그리기 ---------- */
 function renderToday(how, play){
+  dropUnnamed();
   var panel = el("p-today"), x = todayScreen(), html;
   var oldBar = panel.querySelector(".barbell"), was = oldBar ? +oldBar.getAttribute("data-w") : null, big = panel.querySelector(".kgbig b"), bigAt = big && big.getBoundingClientRect();
   if(x.s === "pick" && !started) arrivePick();
@@ -1736,7 +1752,7 @@ var GO = {
   qback: function(){ clearTimeout(qTimer); qAt = qAt === null ? QUESTIONS.length - 1 : Math.max(0, qAt - 1); renderToday(-1); },
   start: function(){
     if(started) return;
-    started = true; accList = null; focus = null; arrivePick(); saveDraft(); renderToday(1);
+    arrivePick(); flow.tier = tierNow(); started = true; accList = null; focus = null; saveDraft(); renderToday(1);
   },
   warm: function(x){ flow.warm[x.it.key] = warmDone(x.it.key, x.wu) + 1; focus = x.it.key; restStart(WARM_REST, true); saveDraft(); renderToday("set"); },
   skipwarm: function(x){ flow.warm[x.it.key] = WARM_SKIP; focus = x.it.key; restClear(); saveDraft(); renderToday("set"); },
@@ -1745,7 +1761,7 @@ var GO = {
     var k = x.it.key, rx = x.it.rx;
     if(flow.rir[k] == null){ toast("남은 여유를 고르세요"); return; }
     var old = todayLog[k] || {};
-    todayLog[k] = {reps:flow.reps[k] != null ? flow.reps[k] : rx.topReps, rir:flow.rir[k], back:old.back || []};
+    todayLog[k] = {reps:flow.reps[k] != null ? flow.reps[k] : rx.topReps, rir:flow.rir[k], back:old.back || [], rx:rx};
     ["open","reps","rir"].forEach(function(f){ delete flow[f][k]; });
     afterSet(k, rx.rest); renderToday("set");
   },
@@ -1755,19 +1771,19 @@ var GO = {
     if(b.length < rx.backSets && b.length > 1 && v < b[0]*0.8){ flow.stop = k; focus = k; saveDraft(); renderToday("stop"); return; }
     afterSet(k, rx.rest); renderToday("set");
   },
-  light: function(x){ var k = x.it.key; todayLog[k] = {setsDone:x.it.done + 1}; afterSet(k, x.it.rx.rest); renderToday("set"); },
+  light: function(x){ var k = x.it.key; todayLog[k] = {setsDone:x.it.done + 1, rx:x.it.rx}; afterSet(k, x.it.rx.rest); renderToday("set"); },
   rest30: function(){ rest.endsAt = Math.max(Date.now(), rest.endsAt) + 30000; rest.sec = Math.max(rest.sec, restRemaining()); restRun(); restPaint(); saveDraft(); },
   restgo: function(){ restClear(); saveDraft(); renderToday("set"); },
-  onemore: function(){ var k = flow.stop; flow.stop = null; afterSet(k, prescribe(k, picked[k], tierNow()).rest); renderToday("set"); },
+  onemore: function(){ var k = flow.stop; flow.stop = null; afterSet(k, rxNow(k, tierNow()).rest); renderToday("set"); },
   endlift: function(){ flow.end[flow.stop] = true; focus = flow.stop; flow.stop = null; restClear(); saveDraft(); renderToday(1); },
   /* 이전 세트 — 입력 화면 → 탑세트 → 워밍업, 백오프 → 앞 백오프 → 탑세트 순으로 거슬러 올라감 */
   prev: function(x){
-    if(edit){ startEdit(edit.k, edit.i - 1); return; }
+    if(edit){ var k0 = edit.k, i0 = edit.i; endEdit(); startEdit(k0, i0 - 1); return; }
     var k = x.it.key, lg = todayLog[k];
     if(x.s === "log"){ delete flow.open[k]; }
     else if(x.s === "back"){ startEdit(k, lg.back.length - 1); return; }
-    else if(x.s === "light"){ GO.undolight(x); return; }
-    else flow.warm[k] = Math.max(0, (x.s === "top" ? warmupFor(x.it.rx).length : warmDone(k, x.wu)) - 1);
+    else if(x.s === "light" && x.it.done){ GO.undolight(x); return; }
+    else flow.warm[k] = Math.max(0, (x.s !== "warm" ? warmupFor(x.it.rx).length : warmDone(k, x.wu)) - 1);
     restClear(); saveDraft(); renderToday("set");
   },
   undolight: function(x){
@@ -1776,24 +1792,28 @@ var GO = {
     edit = null; focus = k; restClear(); saveDraft(); renderToday();
   },
   editok: function(){
-    var lg = todayLog[edit.k];
-    if(edit.i < 0){ lg.reps = edit.reps; lg.rir = edit.rir; } else lg.back[edit.i] = edit.reps;
-    edit = null; saveDraft(); renderToday(1);
+    endEdit(); renderToday(1);
   },
   editcancel: function(){ edit = null; renderToday(1); },
   resume: function(){ delete flow.end[edit.k]; focus = edit.k; edit = null; saveDraft(); renderToday(1); },
   delback: function(){ todayLog[edit.k].back.splice(edit.i, 1); edit = null; saveDraft(); renderToday(1); },
   setadd: function(x){ var i = accAt(x), s = accList[i].sets, l = s[s.length-1] || {w:"", r:""}; s.push({w:l.w, r:l.r, done:false}); focus = "acc:"+i; views = []; saveDraft(); renderToday(); },
-  setdel: function(x){ accList[accAt(x)].sets.pop(); saveDraft(); renderToday(); },
-  accadd: function(){ accList.push(accItem("", "other", 3)); focus = "acc:"+(accList.length-1); saveDraft(); openView("accedit", accList.length-1); },
+  setdel: function(x){   /* 남은 세트 중 마지막 것 — 완료한 세트는 지우지 않음 */
+    var s = accList[accAt(x)].sets, j = s.length - 1;
+    while(j >= 0 && s[j].done) j--;
+    if(j >= 0) s.splice(j, 1);
+    saveDraft(); renderToday();
+  },
+  accadd: function(){ accList.push(accItem("", "other", 3)); adding = accList.length - 1; openView("accedit", adding); },
   accok: function(x){
     if(!accKey(accList[x.arg].name)){ toast("운동 이름을 넣으세요"); return; }
+    adding = null; if(focus !== "acc:"+x.arg){ restClear(); flow.stop = null; }
     focus = "acc:"+x.arg; views = []; saveDraft(); renderToday(1);
   },
   accdel: function(x){
-    askDone([accList[x.arg]], "이 운동을 뺄까요?", "빼기", function(){ accList.splice(x.arg, 1); focus = null; views = []; saveDraft(); renderToday(-1); });
+    askDone([accList[x.arg]], "이 운동을 뺄까요?", "빼기", function(){ accList.splice(x.arg, 1); adding = null; focus = null; views = []; saveDraft(); renderToday(-1); });
   },
-  accreset: function(){ askDone(accList, "추천을 다시 받을까요?", "다시 받기", function(){ accList = null; focus = null; views = []; saveDraft(); renderToday(-1); }); },
+  accreset: function(){ askDone(accList, "추천을 다시 받을까요?", "다시 받기", function(){ accList = null; adding = null; focus = null; views = []; saveDraft(); renderToday(-1); }); },
   save: function(){ saveSession(false); },
   /* 오늘 운동 취소 — 기록한 세트가 있을 때만 한 번 더 묻습니다 */
   cancel: function(){
@@ -1807,6 +1827,12 @@ var GO = {
   rmnext: function(){ rmNext(); },
   rmone: function(x){ rmOneSave(x.arg); }
 };
+/* '운동 추가'를 [확인] 없이 나왔을 때 — 이름이 없으면 넣지 않은 것으로 */
+function dropUnnamed(){
+  if(adding === null || (viewOf("today") || {}).name === "accedit") return;
+  if(accList && accList[adding] && !accKey(accList[adding].name)){ accList.splice(adding, 1); saveDraft(); }
+  adding = null;
+}
 function accAt(x){ return x.s === "accview" ? x.arg : x.it.i; }
 /* 완료한 보조운동 세트가 지워지는 일이면 먼저 묻기 */
 function askDone(list, title, yes, go){
@@ -1874,6 +1900,7 @@ el("p-today").addEventListener("change", function(e){
   if(i === null) return;
   var a = accList[+i];
   if(t.getAttribute("data-f") === "group"){ a.group = t.value; saveDraft(); return; }
+  if(!accKey(t.value) && accKey(a.name)){ t.value = a.name; return; }   /* 이름을 비우면 원래 이름으로 */
   a.name = canonName(t.value); a.touched = true;
   var fresh = accItem(a.name, null, a.sets.length), known = accLast(a.name) || defaultGroup(a.name);
   if(known && !a.sets.some(function(x){ return x.done; })){   /* 시작 전이면 빈 칸만 지난 기록으로 채움 */
@@ -2008,7 +2035,7 @@ function pendingInputs(){
   LIFT_ORDER.forEach(function(k){
     var lg = todayLog[k] || {}, rx;
     if(!picked[k] || picked[k] === "light" || !S.config.rmKnown[k]) return;
-    rx = prescribe(k, picked[k], tier);
+    rx = rxNow(k, tier);
     if(lg.reps == null){
       if(flow.open[k] || (lg.back || []).length) out.push(LIFTS[k].name+' 탑세트 — [기록] 안 누름');
     }else if(flow.back[k] != null && flow.back[k] !== rx.backReps && lg.back.length < rx.backSets && !flow.end[k])
@@ -2037,11 +2064,11 @@ function saveSession(force){
     return;
   }
   var chosen = LIFT_ORDER.filter(function(k){ return picked[k]; });
-  var tier = applyOverride(tierFor(rt.total).tier);
+  var tier = tierNow();
   var lifts = {}, any = false;
 
   chosen.forEach(function(k){
-    var rx = prescribe(k, picked[k], tier);
+    var rx = rxNow(k, tier);
     if(rx.kind === "light"){
       var done = (todayLog[k] && todayLog[k].setsDone) || 0;   /* 완료 표시한 세트가 있을 때만 기록 */
       if(done){ lifts[k] = {weight:rx.weight, reps:rx.reps, rir:4, setsDone:done, heavySets:0, mode:"light", pct:rx.pct, e1rm:null}; any = true; }
@@ -2056,7 +2083,7 @@ function saveSession(force){
                tgtReps:rx.topReps, tgtRir:10 - rx.topRpe, sfx:2};
     rec.heavySets = heavySetsOf(k, rec);
     lifts[k] = rec;
-    S.config.oneRM[k] = a.nextRM;
+    if(S.config.oneRM[k] === rx.rm) S.config.oneRM[k] = a.nextRM;   /* 운동 중에 직접 바꿨으면 그 값을 둠 */
     any = true;
   });
 
@@ -2360,8 +2387,8 @@ function setsViewHTML(){
   weeks.forEach(function(w, j){
     var v = data[j], u = vol[j], c = slot*(j + .5), now = j === 7, bw = u ? 17 : 22, x = u ? c - 15 : c - 11, y = v ? Y(v) : base - 3;
     svg += '<rect class="bar" style="--i:'+j+'" x="'+f(x)+'" y="'+f(y)+'" width="'+bw+'" height="'+f(base - y)+'" rx="'+(v ? 5 : 1.5)+'" fill="'+(!v ? 'var(--surface-2)' : now ? 'var(--ink)' : 'var(--bar)')+'"'+(dl[w] ? ' opacity=".45"' : '')+'/>'+
-      (v ? '<text x="'+f(x + bw/2)+'" y="'+f(y - 8)+'" font-size="15" font-weight="700" text-anchor="middle" fill="var(--ink)">'+v+'</text>' : '')+
-      (u ? '<rect class="bar volbar" style="--i:'+j+'" x="'+f(c + 5)+'" y="'+f(Y(u))+'" width="10" height="'+f(base - Y(u))+'" rx="4" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/><text x="'+f(c + 10)+'" y="'+f(Y(u) - 8)+'" font-size="13" text-anchor="middle" fill="var(--ink-2)">'+u+'</text>' : '')+
+      (v ? '<text class="barv" style="--i:'+j+'" x="'+f(x + bw/2)+'" y="'+f(y - 8)+'" font-size="15" font-weight="700" text-anchor="middle" fill="var(--ink)">'+v+'</text>' : '')+
+      (u ? '<rect class="bar volbar" style="--i:'+j+'" x="'+f(c + 5)+'" y="'+f(Y(u))+'" width="10" height="'+f(base - Y(u))+'" rx="4" fill="none" stroke="var(--ink-2)" stroke-width="1.5"/><text class="barv" style="--i:'+j+'" x="'+f(c + 10)+'" y="'+f(Y(u) - 8)+'" font-size="13" text-anchor="middle" fill="var(--ink-2)">'+u+'</text>' : '')+
       '<text x="'+f(c)+'" y="'+(H-10)+'" font-size="12" text-anchor="middle" fill="'+(now ? 'var(--ink)' : 'var(--ink-3)')+'">'+(now ? '이번 주' : mdS(w))+'</text>';
   });
   return '<div class="head"><h1>'+LIFTS[k].name+qMark("bars", ["1RM의 80% 이상으로 한 세트 수입니다. 목표는 최근 "+judged.length+"주(이번 주와 디로드 주는 뺌)로 셉니다.",
@@ -2782,7 +2809,7 @@ document.addEventListener("click", function(e){
   if(b.hasAttribute("data-tip")){ var k = b.getAttribute("data-tip"); openTip = openTip === k ? null : k; placeTip(true); }
   else if(b.hasAttribute("data-view")){
     var a = b.getAttribute("data-arg");
-    if(tab === "today") edit = null;
+    if(tab === "today") endEdit();
     openView(b.getAttribute("data-view"), a !== null && /^\d+$/.test(a) ? +a : a);
   }
   else if(b.hasAttribute("data-close")) closeView();

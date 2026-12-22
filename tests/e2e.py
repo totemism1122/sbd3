@@ -76,7 +76,7 @@ class App:
 
     def _press(self, sel):
         """눌러서 화면이 자리 잡을 때까지. 앱이 '두 번 누르기'로 보는 간격(300ms) 안이면 그만큼 기다렸다 누름."""
-        act = "data-go" in sel or "data-adone" in sel or sel in ("#startWorkout", "#saveSession", "#nextSession", "#cancelWorkout", "#rmSetupSave", "#accAdd")
+        act = "data-go" in sel or "data-adone" in sel or "data-rmsave" in sel or sel in ("#startWorkout", "#saveSession", "#nextSession", "#cancelWorkout", "#rmSetupSave", "#accAdd")
         if act:
             wait = 0.32 - (time.monotonic() - self.acted)
             if wait > 0: self.page.wait_for_timeout(wait * 1000)
@@ -498,7 +498,7 @@ def test_typed_top_reps_survive_switching_item(app):
 def test_save_no_warn_after_switching_to_light(app):
     p = app.open("2026-10-07", state())
     app.readiness(4); app.start_workout(); app.pick("squat", "strength"); app.open_log("squat", 3)
-    app.pick("squat", "light"); app.focus("squat"); app._press('[data-go="light"]')
+    app.pick("squat", "light"); app.top("squat"); app._press('[data-go="light"]')
     app.save()
     check(p.locator("#saveConfirm").count() == 0, "경량으로 바꾼 종목에 탑세트 경고가 뜸")
 
@@ -581,7 +581,7 @@ def test_unknown_lift_asks_inside_card(app):
     rm_how(p, "deadlift", "rm", rm="180"); app._press("[data-rmsave='deadlift']")
     c = app.stored()["config"]
     check(c["oneRM"]["deadlift"] == 180 and c["rmKnown"]["deadlift"] and app.stored()["draft"]["picked"]["deadlift"] == "light", f"기준 무게를 넣은 뒤 고른 모드가 적용되지 않음: {c}")
-    app.back(); app.focus("deadlift")
+    app.back(); app.top("deadlift")
     check(p.locator('[data-go="light"]').count() == 1, "기준 무게를 넣은 뒤 처방이 나오지 않음")
 
 def test_settings_rm_marks_known_and_week_skips_unknown(app):
@@ -1012,7 +1012,7 @@ def test_prev_set_edits_top_and_keeps_backoffs(app):
     check(p.inner_text('[data-stepv="reps"]') == "3" and p.get_attribute('[data-rir="2"]', "aria-pressed") == "true", "탑세트 고치기 화면이 아님")
     app.step("reps", 4); p.click('[data-rir="1"]'); app._press('[data-go="editok"]')
     lg = app.stored()["draft"]["log"]["squat"]
-    check(lg == {"reps": 4, "rir": 1, "back": [3, 3]}, f"탑세트를 고치니 백오프가 바뀜: {lg}")
+    check([lg["reps"], lg["rir"], lg["back"]] == [4, 1, [3, 3]], f"탑세트를 고치니 백오프가 바뀜: {lg}")
 
 def test_prev_set_edits_and_deletes_backoff(app):
     p = begin(app); app.log_top("squat", 3, 2); app.log_back("squat", 0, 3); app.log_back("squat", 1, 3)
@@ -1065,7 +1065,7 @@ def test_double_tap_records_once(app):
 def test_light_sets_count_only_when_done(app):
     p = begin(app, "light"); app.save()
     check(len(app.stored()["sessions"]) == 0, "경량 세트를 안 했는데 저장됨")
-    app.settle(); app.focus("squat"); app._press('[data-go="light"]'); app.save()
+    app.settle(); app.top("squat"); app._press('[data-go="light"]'); app.save()
     check(app.stored()["sessions"][-1]["lifts"]["squat"]["setsDone"] == 1, "완료한 경량 세트 수가 틀림")
 
 def test_acc_sets_and_progress(app):
@@ -1155,6 +1155,81 @@ def test_restore_rejects_bad_and_escapes(app):
     bad = state(sessions=[sess("x", "2026-09-01", {}, [{"name": '<img src=x onerror="window.hit=1">', "group": "back", "sets": [{"w": 1, "r": 1}]}])])
     app.back(); app.restore(bad); app.tab("log"); p.wait_for_timeout(100); app.tab("set"); app.view("lib")
     check(p.evaluate("window.hit") is None and p.locator("#app img").count() == 0, "백업 속 이름이 HTML로 실행됨")
+
+# ───────────────────────── 화면 개편 · 검토에서 나온 문제 ─────────────────────────
+def draft_acc(app): return app.stored()["draft"]["acc"]
+
+def test_setdel_keeps_done_sets(app):
+    acc = [{"name": "바벨 로우", "group": "back", "sets": [{"w": 40, "r": r, "done": r > 8} for r in (8, 9, 10)]}]
+    p = app.open("2026-10-07", state(draft=old_draft(acc=acc))); app.focus("acc:0"); app._press('[data-go="setdel"]')
+    check([x["r"] for x in draft_acc(app)[0]["sets"]] == [9, 10], f"세트 빼기가 완료한 세트를 지움: {draft_acc(app)}")
+
+def test_clearing_acc_name_keeps_old_name(app):
+    acc = [{"name": "바벨 로우", "group": "back", "sets": [{"w": 40, "r": 10, "done": True}, {"w": 40, "r": 10, "done": False}]}]
+    p = app.open("2026-10-07", state(draft=old_draft(acc=acc))); app.focus("acc:0"); app.view("accedit")
+    p.fill("[data-acc][data-f='name']", ""); p.dispatch_event("[data-acc][data-f='name']", "change"); app.back(); app.save()
+    a = app.stored()["sessions"][-1]["acc"]
+    check(len(a) == 1 and a[0]["name"] == "바벨 로우", f"이름을 지웠더니 완료한 세트가 저장되지 않음: {a}")
+
+def test_logged_weight_survives_setting_change(app):
+    p = begin(app); app.log_top("squat", 3); app.log_back("squat", 0, 3); w = app.stored()["draft"]["log"]["squat"]["rx"]["topWeight"]
+    app.tab("set"); app.view("rm"); p.fill('[data-rm="squat"]', "200"); p.dispatch_event('[data-rm="squat"]', "change")
+    app.tab("today"); app.save(); st = app.stored(); rec = st["sessions"][-1]["lifts"]["squat"]
+    check(rec["weight"] == w and rec["backReps"] == [3], f"운동 중 1RM을 바꾸니 이미 든 무게가 바뀜: {w} → {rec['weight']}")
+    check(st["config"]["oneRM"]["squat"] == 200, f"직접 넣은 1RM이 저장할 때 덮어써짐: {st['config']['oneRM']}")
+
+def test_tier_fixed_after_start(app):
+    hist = [sess(f"b{i}", f"2026-09-{21+i:02d}", {}, score=15) for i in range(6)]
+    p = begin(app, st=state(sessions=hist), v=[4, 3, 3, 3, 4]); app.edit_session("b5")      # 17점: 기준선 15 → 양호, 기준선이 사라지면 보통
+    p.click('[data-del="b5"]'); p.click("#delYes"); p.wait_for_timeout(80); app.tab("today"); app.log_top("squat", 3); app.save()
+    check(app.stored()["sessions"][-1]["tier"] == "green", "운동 중 예전 기록을 지우니 오늘 등급이 바뀜")
+
+def test_cancelled_acc_add_leaves_nothing(app):
+    p = begin(app); app.log_top("squat", 3); n = len(draft_acc(app)); app.order(); app._press("#accAdd"); app.back()
+    check(len(draft_acc(app)) == n, "운동 추가를 그만뒀는데 빈 운동이 남음")
+    app.order(); app.back() if p.locator("[data-close]").count() else None
+    check(p.locator('[data-go="back"]').count() == 1, "운동 추가를 그만둔 뒤 하던 세트로 돌아오지 않음")
+    app.order(); app._press("#accAdd"); app.tab("week"); app.tab("today")
+    check(len(draft_acc(app)) == n and p.locator('[data-go="back"]').count() == 1, "운동 추가 중 다른 탭에 다녀오면 빈 운동이 남음")
+
+def test_editing_then_prev_keeps_change(app):
+    p = begin(app); app.log_top("squat", 3, 2); app.log_back("squat", 0, 3); app.log_back("squat", 1, 3)
+    app._press('[data-go="restgo"]'); app._press('[data-go="prev"]'); app.step("edit", 4); app._press('[data-go="prev"]')
+    check(app.stored()["draft"]["log"]["squat"]["back"] == [3, 4], "고치다가 이전 세트를 누르면 고친 값이 사라짐")
+    app.step("edit", 5); app.tab("week")
+    check(app.stored()["draft"]["log"]["squat"]["back"] == [5, 4], "고치다가 다른 탭으로 가면 고친 값이 사라짐")
+
+def test_acc_added_from_stop_screen_comes_next(app):
+    p = begin(app, "volume"); app.log_top("squat", 8); app.log_back("squat", 0, 8); app.log_back("squat", 1, 6)
+    add_acc(app, "케이블 컬"); app._press('[data-go="accok"]')
+    check("케이블 컬" in p.inner_text("#p-today .lift"), "종료 화면에서 추가한 운동으로 가지 않음")
+
+def test_light_has_warmup_and_prev(app):
+    p = begin(app, "light"); app.focus("squat")
+    check("워밍업" in p.inner_text(".head .r") and p.inner_text("#kgNow") == "20", "경량 모드에 워밍업이 없음")
+    app._press('[data-go="skipwarm"]'); app._press('[data-go="prev"]')
+    check("워밍업" in p.inner_text(".head .r"), "경량 첫 세트에서 이전 세트가 듣지 않음")
+    app.top("squat"); app._press('[data-go="light"]'); app._press('[data-go="restgo"]'); app._press('[data-go="prev"]')
+    check("경량 1 /" in p.inner_text(".head .r"), "경량에서 이전 세트로 돌아가지 않음")
+
+def test_long_names_and_warnings_fit(app):
+    app.new_context(viewport={"width": 375, "height": 667}); name = "인클라인 덤벨 원암 체스트 서포티드 로우 앤 플라이"
+    acc = [{"name": name, "group": "back", "sets": [{"w": 40, "r": 10, "done": False}] * 2}]
+    p = app.open("2026-10-07", state(draft=old_draft(acc=acc))); app.focus("acc:0"); app._press(".cta[data-adone]"); app.tab("week")
+    check(p.locator("#rest").bounding_box()["height"] < 60, "휴식 바의 시간이 줄바꿈됨")
+    p = app.open("2026-10-07", state()); app.readiness([4, 4, 1, 4, 4]); app.pick("squat", "strength"); app.pick("deadlift", "strength")
+    o = p.evaluate("document.documentElement.scrollHeight - innerHeight")
+    check(o <= 0, f"경고 두 개가 뜨면 종목 화면이 넘침: {o}")
+
+def test_mode_change_keeps_touched_acc(app):
+    p = begin(app); add_acc(app, "케이블 컬"); app._press('[data-go="accok"]'); app.pick("bench", "strength")
+    check(any(a["name"] == "케이블 컬" for a in draft_acc(app)), "종목을 바꾸니 직접 추가한 보조운동이 사라짐")
+
+def test_backup_bar_weight_is_number(app):
+    bad = state(sessions=[]); bad["config"]["barKg"] = '20"><img src=x onerror="window.hit=1">'
+    p = app.open("2026-10-07", state()); app.restore(bad); app.tab("set"); p.wait_for_timeout(60)
+    app.view("bar"); p.wait_for_timeout(100)
+    check(p.evaluate("window.hit") is None and p.input_value('[data-cfg="barKg"]') == "20", "백업의 바 무게가 HTML로 실행됨")
 
 # ───────────────────────── 화면 개편 · 움직임 ─────────────────────────
 def test_tap_during_motion_works(app):
