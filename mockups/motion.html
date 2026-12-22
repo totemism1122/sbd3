@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>화면별 모션 견본</title>
+<style>
+@font-face{font-family:LevelUp;font-weight:400;src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-Regular.woff2') format('woff2')}
+@font-face{font-family:LevelUp;font-weight:600;src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-SemiBold.woff2') format('woff2')}
+@font-face{font-family:LevelUp;font-weight:700;src:url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@levelup-regular/levelup-regular/LevelUp-Bold.woff2') format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;background:#C9D3E2;color:#14274A;font-family:LevelUp,system-ui,sans-serif;min-height:100vh}
+main{display:grid;grid-template-columns:minmax(0,300px) 390px;gap:56px;justify-content:center;align-items:center;min-height:100vh;padding:24px 16px}
+nav{display:grid;gap:2px}
+nav button{appearance:none;border:0;background:none;font:400 17px/1.3 LevelUp,system-ui,sans-serif;color:#33425E;text-align:left;padding:9px 14px;border-radius:10px;cursor:pointer}
+nav button[aria-current=true]{background:#14274A;color:#fff;font-weight:700}
+nav button:focus-visible{outline:2px solid #14274A;outline-offset:2px}
+.opt{display:flex;gap:18px;margin:16px 14px 0;font-size:15px;color:#33425E}
+.opt label{display:flex;gap:7px;align-items:center;cursor:pointer}
+#phone{width:390px;max-width:100%;border-radius:34px;overflow:hidden;cursor:pointer}
+#phone svg{display:block;width:100%;height:auto}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:16px;justify-items:center;align-items:start}nav{grid-template-columns:1fr 1fr;width:100%;order:2}.opt{grid-column:1/-1}}
+</style></head><body><main>
+<nav id="nav" aria-label="장면"></nav><div id="phone" role="img" aria-label="휴대폰 화면 견본"></div>
+</main><script>
+"use strict";
+/* 모든 장면은 시간 t(초)만 받아 그리는 함수입니다. 그래서 다시 보기·느리게 보기·영상 녹화가 같은 그림을 씁니다. */
+const C={bg:"#0F1D36",s1:"#182A4A",s2:"#243A60",ink:"#EFF3FA",ink2:"#AFBDD5",ink3:"#8295B5",good:"#6CC79A",warn:"#E3B04B"};
+const PL={20:["#2F6FD0",106,24],10:["#2E9A62",77,19],5:["#EFF3FA",56,14],2.5:["#C8412F",46,11],1.25:["#A9B4C6",36,8]};
+const clamp=v=>Math.max(0,Math.min(1,v)), p=(t,a,d)=>clamp((t-a)/d);
+const out=x=>1-Math.pow(1-x,3), io=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, back=x=>x===0?0:1+2.2*Math.pow(x-1,3)+1.2*Math.pow(x-1,2);
+const mix=(a,b,x)=>a+(b-a)*x;
+const hex=(a,b,x)=>{const f=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=f(a),B=f(b);return"rgb("+A.map((v,i)=>Math.round(mix(v,B[i],x))).join()+")"};
+const c=f=>C[f]||f;
+const R=(x,y,w,h,f,r=0,o=1)=>`<rect x="${x}" y="${y}" width="${Math.max(0,w)}" height="${Math.max(0,h)}" rx="${r}" fill="${c(f)}" opacity="${o}"/>`;
+const T=(x,y,v,z,f="ink",w=400,a="start",o=1)=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c(f)}" text-anchor="${a}" opacity="${o}">${v}</text>`;
+const G=(s,dx=0,dy=0,o=1,k=1,cx=195,cy=400)=>`<g opacity="${o}" transform="translate(${dx} ${dy}) translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})">${s}</g>`;
+const U=(x,y,v,u,z,uz,a="start",f="ink")=>`<text x="${x}" y="${y}" font-size="${z}" font-weight="700" fill="${c(f)}" text-anchor="${a}">${v}<tspan dx="${uz*.3}" font-size="${uz}" font-weight="400" fill="${C.ink2}">${u}</tspan></text>`;
+const L=(y,x=24,w=342)=>R(x,y,w,1,"s2");
+const P=(d,f="ink",w=3,x="")=>`<path d="${d}" fill="none" stroke="${c(f)}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const O=(x,y,r,f,x2="")=>`<circle cx="${x}" cy="${y}" r="${Math.max(0,r)}" fill="${c(f)}" ${x2}/>`;
+const tap=(t,at,x,y)=>{const a=p(t,at-.12,.12),b=p(t,at,.4);return a===0||b===1?"":O(x,y,mix(20,34,out(b)),"#fff",`opacity="${.42*a*(1-b)}"`)};
+const press=(t,at)=>1-.03*Math.sin(Math.PI*p(t,at-.06,.24));
+const btn=(v,t=0,at=99,x=24,w=342,f="ink",tf="bg",y=676)=>G(R(x,y,w,58,f,14)+T(x+w/2,y+36,v,18,tf,700,"middle"),0,0,1,press(t,at),x+w/2,y+29);
+const tabs=on=>R(0,772,390,72,"bg")+["오늘","주간","기록","설정"].map((v,i)=>T(49+97.5*i,808,v,15,i===on?"ink":"ink3",i===on?700:400,"middle")).join("")+R(35+97.5*on,820,28,3,"ink",1.5);
+const prog=(y,n,d)=>{const w=(342-5*(n-1))/n;let s="";for(let i=0;i<n;i++)s+=R(24+i*(w+5),y,w,5,"s2",2.5)+R(24+i*(w+5),y,w*clamp(d-i),5,"ink",2.5);return s};
+const head=(n,k)=>T(24,92,n,19,"ink",700)+(k?T(366,92,k,14,"ink2",400,"end"):"");
+const bar=(y,x,f="ink2",w=342)=>R(24,y,w,5,"s2",2.5)+R(24,y,w*clamp(x),5,f,2.5);
+/* 바벨: plates = [[kg, 끼운 정도 0–1]] */
+const barbell=(cy,plates,flex=0)=>{let s=P(`M24 ${cy+flex} Q195 ${cy-flex} 366 ${cy+flex}`,"ink3",8);
+ for(const d of[-1,1]){let x=195+d*86;s+=R(x-4,cy-14,8,28,"ink3",2);x+=d*7;
+  for(const[k,e]of plates){const[f,h,w]=PL[k],off=(1-out(e))*90;s+=R(d>0?x+off:x-w-off,cy-h/2,w,h,f,4,clamp(e*2.2));x+=d*(w+3)*io(clamp(e*1.6))}}return s};
+const mark=(x,y,m)=>O(x,y,11,"none",`stroke="${C.ink3}" stroke-width="1.5"`)+T(x,y+5,m,13,"ink2",700,"middle");
+const opts=["매우 좋음","좋음","보통","나쁨","매우 나쁨"];
+const question=(q,on,f)=>T(24,146,q,27,"ink",700)+opts.map((v,i)=>{const y=196+i*70,a=i===on?f:0;return R(24,y,342,58,"s1",13)+(a?R(24,y,342*a,58,"ink",13):"")+T(44,y+35,v,16,a>.25?"bg":"ink",a>.25?700:400)}).join("");
+const chips=(x)=>{let s="";["달력","1RM","세트","컨디션"].forEach((v,i)=>{});s+=R(24+87*x,444,81,38,"ink",10);["달력","1RM","세트","컨디션"].forEach((v,i)=>{const n=1-Math.min(1,Math.abs(x-i));s+=T(24+i*87+40.5,468.5,v,15,hex(C.ink2,C.bg,n),n>.5?700:400,"middle")});return s};
+const sheet=()=>`<path d="M0 446 Q0 420 26 420 H364 Q390 420 390 446 V800 H0 Z" fill="${C.s1}"/>`;
+const rowv=(y,n,v,u)=>T(28,y+33,n,16)+`<text x="362" y="${y+34}" font-size="20" font-weight="700" fill="${C.ink}" text-anchor="end">${v}<tspan font-size="14" font-weight="400" fill="${C.ink2}">${u}</tspan></text>`;
+const TI={g:["#1D4A48","#8FE0B8"],n:["#27477F","#B5CFFA"],a:["#55461F","#F0C76C"],r:["#5C2C3A","#F5A3B2"]};
+
+const S=[
+["질문 넘기기",3.2,t=>{const f=out(p(t,.6,.18)),m=io(p(t,.95,.28));
+ return prog(78,5,2+out(p(t,.95,.28)))+P("M32 40 L25 47 L32 54","ink2",2.5)+G(question("근육 · 관절 컨디션",1,f)+tap(t,.6,195,295),-390*m,0,1-m)+(m?G(question("정신적 여유",-1,0),390*(1-m),0,m):"")+tabs(0)}],
+["컨디션 결과",3.4,t=>{const j=io(p(t,.5,.35)),h=p(t,.85,.3),o=out(p(t,1.1,.35)),r=out(p(t,1.45,.7));let s="";
+ const g=5*(1-j),w=(342-4*g)/5;for(let i=0;i<5;i++)s+=R(24+i*(w+g),78,w+(i<4?j*3:0),5,hex(C.ink,C.good,h),2.5*(i%4?1-j:1));
+ s+=G(T(195,360,"양호",84,"good",700,"middle"),0,mix(0,-170,0),out(h)*(1-p(t,1.25,.2)),mix(.8,1,out(h)),195,330);
+ const q=(y,n,kg,on)=>L(y)+T(24,y+46,n,18,"ink",600)+(kg?U(366,y+48,kg,"kg",28,14,"end"):"")+["안 함","근력","볼륨","경량"].map((v,i)=>R(24+i*88,y+74,78,36,i===on?"ink":"s2",9)+T(63+i*88,y+97.5,v,14,i===on?"bg":"ink2",i===on?700:400,"middle")).join("");
+ const near=v=>Math.round(v/2.5)*2.5;
+ s+=G(T(24,146,"오늘 할 종목",22,"ink",700)+T(366,146,"양호",15,"good",700,"end")+q(182,"스쿼트","",0)+q(324,"벤치프레스",near(mix(80,85,r)),1)+q(466,"데드리프트",near(mix(135,145,r)),1)+btn("운동 시작"),0,24*(1-out(p(t,1.35,.3))),p(t,1.35,.25));return s+tabs(0)}],
+["원판 끼우기",4,t=>{const k=.6,o1=1-p(t,k+.15,.3),o2=1-p(t,k+.3,.3),i1=p(t,k+.6,.42),i2=p(t,k+.85,.42),n=out(p(t,k+.3,.9)),lab=p(t,k+.3,.25);
+ const pl=[[20,1]];if(o2>0)pl.push([5,o2]);if(o1>0)pl.push([1.25,o1]);if(i1>0)pl.push([10,i1]);if(i2>0)pl.push([2.5,i2]);
+ const hit=x=>Math.sin(Math.PI*p(t,x,.18))*2.5,v=Math.round(mix(72.5,85,n)/2.5)*2.5;
+ return prog(42,9,3+out(p(t,k,.3)))+head("벤치프레스")+T(366,92,"워밍업",14,"ink2",400,"end",1-lab)+T(366,92,"탑세트",14,"ink2",400,"end",lab)+U(195,290,v,"kg",112,20,"middle")+barbell(400,pl,hit(k+.9)+hit(k+1.15))
+ +T(195,484,"한쪽 20 + 5 + 1.25",14,"ink2",400,"middle",1-p(t,k+.15,.2))+T(195,484,"한쪽 20 + 10 + 2.5",14,"ink2",400,"middle",p(t,k+1.2,.25))+T(195,556,lab>.5?"3회":"2회",28,"ink",700,"middle")+T(195,586,"2회 여유 남기기",14,"ink2",400,"middle",p(t,k+1.2,.25))+btn("세트 완료",t,k)+tap(t,k,195,705)+tabs(0)}],
+["세트 완료와 입력",3.8,t=>{const m=io(p(t,.6,.42)),u=out(p(t,.8,.35)),r=out(p(t,1.7,.18)),z=mix(112,20,m);
+ let s=prog(42,9,4+out(p(t,2.6,.3)))+head("벤치프레스")+G(barbell(400,[[20,1],[10,1],[2.5,1]])+T(195,484,"한쪽 20 + 10 + 2.5",14,"ink2",400,"middle")+T(195,556,"3회",28,"ink",700,"middle")+T(195,586,"2회 여유 남기기",14,"ink2",400,"middle"),0,-20*m,1-p(t,.6,.2));
+ s+=`<text x="${mix(195,366,m)}" y="${mix(290,93,m)}" font-size="${z}" font-weight="700" fill="${C.ink}" text-anchor="${m<1?"middle":"end"}" ${m<1?`transform="translate(${-28*m} 0)"`:""}>85<tspan dx="4" font-size="${mix(20,14,m)}" font-weight="400" fill="${C.ink2}">kg</tspan></text>`;
+ let q=T(24,186,"몇 회 했습니까",16,"ink2")+R(24,214,72,72,"s2",16)+R(294,214,72,72,"s2",16)+T(60,260,"−",28,"ink",600,"middle")+T(330,260,"+",28,"ink",600,"middle")+T(195,274,"3",68,"ink",700,"middle")+T(24,386,"몇 회 더 할 수 있었습니까",16,"ink2");
+ ["0","1","2","3","4","5+"].forEach((v,i)=>{const x=24+i*58.2,on=i===2?r:0;q+=G(R(x,410,51,56,"s2",11)+(on?R(x,410,51,56,"ink",11,on):"")+T(x+25.5,444,v,18,on>.5?"bg":"ink",on>.5?700:400,"middle"),0,0,1,on?mix(.92,1,back(on)):1,x+25.5,438)});
+ s+=G(q,0,36*(1-u),u)+(t<.75?btn("세트 완료",t,.6):btn("기록",t,2.55))+tap(t,.6,195,705)+tap(t,1.7,166,438)+tap(t,2.55,195,705);return s+tabs(0)}],
+["휴식",6.2,t=>{const a=t<2.6?156-t:t<2.601?6:Math.max(0,8.6-t),sec=Math.ceil(a),late=t>=2.6,e=p(t,5.15,.22),wv=late?p(t,2.6,.25):0;
+ const secs=late?Math.max(0,Math.ceil(5.2-t)+2):sec,z=late?Math.max(0,Math.ceil((5.2-t)*1.15)):secs,f=late?hex(C.ink,C.warn,wv):C.ink;
+ const beat=late&&t<5.2?1+.035*(1-out(((5.2-t)*1.15)%1===0?0:1-((5.2-t)*1.15)%1)):1,o=1-p(t,1,.35),done=t>=5.2;
+ let s=prog(42,9,5)+head("휴식")+G(T(195,290,done?"시작":Math.floor(z/60)+":"+String(z%60).padStart(2,"0"),104,done?"ink":f,700,"middle"),0,0,1,beat,195,255)+R(24,330,342,5,"s2",2.5)+R(24,330,342*(late?Math.max(0,(5.2-t)*1.15)/180:(156-t)/180),5,f,2.5)
+ +T(24,412,"다음",14,"ink2")+T(24,446,"벤치프레스 백오프",18,"ink",600)+barbell(536,o>0?[[20,1],[10,1],[2.5,o]]:[[20,1],[10,1]])+U(24,636,Math.round(mix(85,80,out(p(t,1,.45)))/2.5)*2.5,"kg",34,15)+T(366,636,"3회",24,"ink",600,"end");
+ s+=R(24,676,165,58,"s2",14)+T(106,712,"30초 더",17,"ink",700,"middle")+btn("바로 시작",0,99,201,165);
+ const fl=done?(1-p(t,5.2,.55)):0;return s+tabs(0)+(fl?R(0,0,390,844,"ink",0,fl*.9):"")}],
+["여기서 종료",3,t=>{const m=out(p(t,.55,.2)),d=p(t,1,.25),e=out(p(t,1.25,.35));
+ return prog(42,9,7)+head("벤치프레스","백오프")+G(T(195,300,m>.5?"2회":"3회",84,"ink",700,"middle",m<.5?1-m*2:m*2-1)+barbell(400,[[20,1],[10,1]]),0,0,1-d)+G(T(195,316,"여기서 종료",44,"warn",700,"middle")+T(195,362,"3회에서 2회로 떨어졌습니다",16,"ink",400,"middle"),0,0,e,mix(1.08,1,e),195,316)
+ +(e?G(R(24,676,135,58,"s2",14)+T(91,712,"한 세트 더",17,"ink",700,"middle")+btn("데드리프트로",0,99,171,195),0,0,e):"")+tabs(0)}],
+["저장 요약",3.6,t=>{let s=T(24,70,"저장했습니다",22,"ink",700)+U(20,190,Math.round(21*out(p(t,.3,.7))),"세트",92,18)+T(24,244,"이번 주 80% 이상 세트",14,"ink2");
+ [["스쿼트",4,4,4,6],["벤치프레스",4,9,5,8],["데드리프트",0,4,3,4]].forEach(([n,a,b,lo,hi],i)=>{const y=290+i*92,x=out(p(t,1+i*.16,.8)),v=mix(a,b,x),ok=v>=lo,pop=ok&&a<lo?Math.sin(Math.PI*p(t,1+i*.16+.33,.35)):0;
+ s+=T(24,y,n,16)+`<text x="366" y="${y}" font-size="${20+5*pop}" font-weight="700" fill="${pop>.1?C.good:C.ink}" text-anchor="end">${Math.round(v)}<tspan font-size="14" font-weight="400" fill="${C.ink2}"> / ${lo}–${hi}</tspan></text>`+bar(y+18,v/hi,ok?"good":"warn")+R(24+342*lo/hi,y+14,2,13,"ink3",1)});return s+btn("확인")+tabs(0)}],
+["최고 기록",4.4,t=>{const a=p(t,.3,.5),n=out(p(t,.8,.9)),b=p(t,1.65,.3);let s=G(S[6][2](9),0,0,.35),bits="";
+ if(t>1.65)for(let i=0;i<44;i++){const q=p(t,1.65,1.7),an=i*2.4,sp=(i*53)%130,x=195+Math.cos(an)*(130+sp*.6)*out(q),y=370+Math.sin(an)*(190+sp)*out(q)+200*q*q,k=[20,10,2.5,5][i%4],[f,h,w]=PL[k];bits+=`<rect x="${-w/4}" y="${-h/12}" width="${w/2}" height="${h/6}" rx="2" fill="${f}" opacity="${1-p(q,.6,.4)}" transform="translate(${x} ${y}) rotate(${i*47+q*400})"/>`}
+ const card=R(28,214,334,330,"ink",22)+T(195,268,"벤치프레스, 한단계 위로!",20,"bg",700,"middle")+`<text x="195" y="376" font-size="${84*(1+.07*Math.sin(Math.PI*b))}" font-weight="700" fill="${C.bg}" text-anchor="middle">${mix(99.2,102,n).toFixed(1)}</text>`+T(195,430,"지난 최고 99.2 kg (10/14)보다 2.8 kg 높습니다",14.5,"#45587A",400,"middle")+R(52,470,286,52,"bg",13)+T(195,502,"확인",17,"ink",700,"middle");
+ return s+tabs(0)+R(0,0,390,844,"#060D1B",0,.6*p(t,.2,.25))+bits+(a?G(card,0,0,clamp(a*3),mix(.6,1,back(a)),195,380):"")}],
+["달력과 그날 기록",3.8,t=>{const m=io(p(t,.7,.28)),D={1:"r",6:"n",8:"a",12:"g",14:"g"},X=d=>45+(d+2)%7*50,Y=d=>153+Math.floor((d+2)/7)*54;let s=T(24,70,"10월",22,"ink",700)+[..."월화수목금토일"].map((v,i)=>T(45+i*50,112,v,13,"ink3",400,"middle")).join("");
+ for(let d=1;d<32;d++){const h=D[d];if(h)s+=O(X(d),Y(d),20*back(p(t,.05+Object.keys(D).indexOf(""+d)*.05,.3)),TI[h][0]);s+=T(X(d),Y(d)+5,d,15,h?TI[h][1]:"ink3",h?700:400,"middle")}
+ s+=O(mix(X(14),X(8),m),mix(Y(14),Y(8),m),23.5,"none",`stroke="${C.ink}" stroke-width="2"`)+tap(t,.7,X(8),Y(8))+sheet()+chips(0);
+ const day=(n,tr,v,l,kg,bo,br)=>T(24,528,n,14,"ink2")+T(104,528,v,14,TI[tr][1],700)+T(24,570,l,19,"ink",700)+U(24,628,kg,"kg",42,16)+T(366,628,"3회",22,"ink",600,"end")+L(656)+T(24,694,"백오프 "+bo+" kg",15,"ink2")+T(366,694,br,16,"ink",400,"end");
+ return s+G(day("14일 수요일","g","양호","벤치프레스",85,80,"3 · 3 · 3"),0,0,1-p(t,.7,.12))+G(day("8일 목요일","a","주의","벤치프레스",82.5,80,"3 · 3"),0,12*(1-out(p(t,.84,.25))),p(t,.84,.2))+tabs(2)}],
+["그래프 그리기",5,t=>{const c1=io(p(t,.5,.25)),d=io(p(t,.75,.7)),e=back(p(t,1.35,.3)),m=io(p(t,2.4,.45)),ch=1+io(p(t,3.6,.25)),g=p(t,3.6,.2);
+ const ya=mix(300,320,m),yb=mix(170,190,m),len=Math.hypot(270,130);
+ let line=T(24,70,m<.5?"벤치프레스":"스쿼트",22,"ink",700)+T(366,70,"+3 kg",18,"good",700,"end",clamp(e))+L(150)+L(230)+L(310)+P(`M60 ${ya} L330 ${yb}`,"ink",3.5,`stroke-dasharray="${len+4}" stroke-dashoffset="${(len+4)*(1-d)}"`)+O(60,ya,5*p(t,.7,.15),"ink")+O(330,yb,8*e,"ink")+T(60,ya-20,m<.5?"96.2":"131.2",15,"ink2",400,"middle",p(t,.7,.2))+G(T(330,yb-24,mix(99.2,134.2,m).toFixed(1),22,"ink",700,"middle"),0,0,clamp(e),1);
+ let bars=T(24,70,"스쿼트",22,"ink",700)+R(24,196,342,72,"s1",6)+T(36,216,"목표 4–6세트",13,"ink2");[2,4,5,4,2,0,4,4].forEach((v,i)=>{const h=v*24*out(p(t,3.75+i*.05,.4));bars+=R(34+i*43,340-h,22,h,i===7?"ink":"ink3",5)+T(45+i*43,330-h,v||"",16,"ink",700,"middle",p(t,3.95+i*.05,.2))+T(45+i*43,368,["8/24","8/31","9/7","9/14","9/21","9/28","10/5","이번 주"][i],12,"ink3",400,"middle")});
+ const sel=mix(574,516,m);const g2=g>.5,rows=R(12,sel,366,50,"s2",13)+rowv(516,"스쿼트",g2?"4":"134.2",g2?" / 4–6":" kg")+rowv(574,"벤치프레스",g2?"4":"99.2",g2?" / 5–8":" kg")+rowv(632,"데드리프트",g2?"0":"–",g2?" / 3–4":"");
+ return G(line,0,0,(t<.5?.25:1)*(1-g))+(g?G(bars,0,0,g):"")+sheet()+chips(t<3.6?c1:ch)+G(rows,0,0,c1)+tap(t,.5,151,463)+tap(t,2.4,195,541)+tap(t,3.6,238,463)+tabs(2)}],
+["주간 막대와 말풍선",3.6,t=>{let s=T(24,70,"이번 주",22,"ink",700)+T(366,70,"10월 12일–18일",14,"ink2",400,"end");
+ [["훈련 블록","2"," / 4주차",.5,"ink2",0],["스쿼트","4"," / 4–6세트",.667,"good",0],["벤치프레스","4"," / 5–8세트",.5,"warn",94],["데드리프트","0"," / 3–4세트",0,"warn",94],["등","0"," / 6세트",0,"warn",34],["어깨","0"," / 6세트",0,"warn",48]].forEach(([n,v,u,r,f,w],i)=>{const y=104+i*104,k=back(p(t,.75+i*.05,.3));s+=L(y)+T(24,y+52,n,16)+`<text x="340" y="${y+53}" font-size="19" font-weight="700" fill="${C.ink}" text-anchor="end">${v}<tspan font-size="14" font-weight="400" fill="${C.ink2}">${u}</tspan></text>`+P(`M356 ${y+39} l7 7 l-7 7`,"ink3",2.5)+bar(y+70,r*out(p(t,.2+i*.05,.55)),f,316);if(w)s+=G(O(24+w,y+47,10,"warn")+T(24+w,y+52,"!",13,"bg",700,"middle"),0,0,1,k,24+w,y+47)});
+ const a=p(t,1.7,.2),b=1-p(t,3.1,.12),y=378;return s+tabs(1)+tap(t,1.7,118,359)+(a?G(`<path d="M118 ${y-3} L109 ${y+9} H127 Z" fill="${C.ink}"/>`+R(24,y+8,236,44,"ink",10)+T(40,y+36,"1세트 더 하면 목표를 채웁니다",14,"bg",600),0,0,clamp(a*2)*b,mix(.7,1,out(a)),118,y-3):"")}],
+["목록에서 상세로",4,t=>{const m=io(p(t,.6,.3))-io(p(t,3.1,.26)),r=out(p(t,1.8,.2)),ac=1-Math.abs(p(t,.55,.5)*2-1);
+ const list=T(24,70,"설정",22,"ink",700)+R(0,105,390,86,"s1",0,ac)+[["기준 1RM",(t>1.8?"142.5":"140")+" · 100 · 170"],["바벨과 원판","20 kg"],["1RM 계산기",""],["보조운동","0종"],["화면 켜 두기",""],["백업과 초기화",""],["안내와 계산 근거",""]].map(([n,v],i)=>{const y=104+i*86;return L(y)+T(24,y+49,n,16)+T(340,y+50,v,19,"ink",700,"end")+P(`M356 ${y+36} l7 7 l-7 7`,"ink3",2.5)}).join("");
+ const det=R(0,0,390,844,"bg")+P("M32 56 L25 64 L32 72","ink2",2.5)+T(195,70,"기준 1RM",17,"ink",600,"middle")+["스쿼트","벤치프레스","데드리프트"].map((n,i)=>{const y=116+i*164,v=["140","100","170"][i];let q=L(y)+T(24,y+44,n,16,"ink2")+R(24,y+68,60,60,"s2",14)+T(54,y+107,"−",24,"ink",600,"middle")+R(306,y+68,60,60,"s2",14)+T(336,y+107,"+",24,"ink",600,"middle");
+  return q+(i?U(195,y+116,v,"kg",48,16,"middle"):G(U(195,y+116,"140","kg",48,16,"middle"),0,-22*r,1-r)+G(U(195,y+116,"142.5","kg",48,16,"middle"),0,22*(1-r),r))}).join("");
+ return G(list,-90*m,0,1-.6*m)+(m>0?G(det,390*(1-m),0,1):"")+tap(t,.6,195,147)+tap(t,1.8,336,214)+tap(t,3.1,28,64)+tabs(3)}]
+];
+const svg=(i,t)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" font-family="LevelUp, system-ui, sans-serif">${R(0,0,390,844,"bg")}${S[i][2](t)}</svg>`;
+const phone=document.getElementById("phone"),nav=document.getElementById("nav");let cur=0,t0=0,base=0,slow=1,auto=true,raf=0;
+S.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s[0];b.onclick=()=>play(i);nav.append(b)});
+nav.insertAdjacentHTML("beforeend",'<div class="opt"><label><input type="checkbox" id="slow">느리게</label><label><input type="checkbox" id="auto" checked>이어서 재생</label></div>');
+document.getElementById("slow").onchange=e=>{slow=e.target.checked?.35:1;play(cur)};document.getElementById("auto").onchange=e=>{auto=e.target.checked};
+function show(i,t){phone.innerHTML=svg(i,t);nav.querySelectorAll("button").forEach((b,k)=>b.setAttribute("aria-current",k===i))}
+function play(i){cancelAnimationFrame(raf);cur=i;t0=performance.now();const f=n=>{const t=Math.max(0,(n-t0)/1000*slow);if(t>S[i][1]+.5&&auto)return play((i+1)%S.length);show(i,Math.min(t,S[i][1]));if(t<=S[i][1]+.5)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)}
+phone.onclick=()=>play(cur);
+window.demo={S,show,stop:()=>cancelAnimationFrame(raf)};
+play(0);
+</script></body></html>
