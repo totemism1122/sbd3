@@ -548,15 +548,21 @@ function persist(){
 }
 
 /* 진행 중 세션 임시저장 */
-function newFlow(){ return {rec:false, tier:null, warm:{}, open:{}, end:{}, stop:null, reps:{}, rir:{}, back:{}}; }
+function newFlow(){ return {rec:false, tier:null, day:null, deload:null, warm:{}, open:{}, end:{}, stop:null, reps:{}, rir:{}, back:{}}; }
+/* 운동 중 자정을 넘기면: 마지막 입력에서 DRAFT_KEEP 안이면 이어지고, 날짜와 디로드는 운동을 시작한 날(flow.day)을 따름 */
+var DRAFT_KEEP = 6 * 3600e3;
+function workoutDay(){ return (started && flow.day) || todayISO(); }
+function deloadNow(){ return workoutDay() < weekStart() ? !!flow.deload : isDeloadWeek(); }
 function saveDraft(){
-  S.draft = {date:todayISO(), readiness:readiness, started:started, picked:picked, log:todayLog, acc:accList, focus:focus, flow:flow,
+  if(started) flow.deload = deloadNow();
+  S.draft = {date:workoutDay(), at:Date.now(), readiness:readiness, started:started, picked:picked, log:todayLog, acc:accList, focus:focus, flow:flow,
              rest:{endsAt:rest.endsAt, sec:rest.sec, warm:rest.warm}};
   persist();
 }
 function restoreDraft(){
   var d = S.draft;
-  if(!d || d.date !== todayISO()){ S.draft = null; return; }
+  if(!d){ S.draft = null; return; }
+  if(d.date !== todayISO() && !(d.started && Date.now() - (d.at || S.updatedAt || 0) < DRAFT_KEEP)){ S.draft = null; return; }
   readiness = d.readiness || readiness;
   picked = d.picked || picked;
   todayLog = d.log || {};
@@ -571,6 +577,7 @@ function restoreDraft(){
   flow = newFlow();                 /* v18까지의 임시저장에는 flow가 없음 — 있는 칸만 옮김 */
   if(d.flow) Object.keys(flow).forEach(function(k){ if(d.flow[k] != null) flow[k] = d.flow[k]; });
   else if(started) flow.rec = true;
+  if(started && !flow.day) flow.day = d.date;
   restResume();
 }
 /* 오늘 진행 중이던 입력을 모두 비웁니다 (저장은 호출한 쪽에서) */
@@ -723,7 +730,7 @@ function rollBlock(){
 }
 
 function prescribe(lift, modeId, tier){
-  var M = MODES[modeId], rm = S.config.oneRM[lift], dl = isDeloadWeek(), pct = modePct(modeId, tier);
+  var M = MODES[modeId], rm = S.config.oneRM[lift], dl = deloadNow(), pct = modePct(modeId, tier);
   var o = {lift:lift, mode:modeId, rm:rm, rest:M.rest, deload:dl};
   if(M.light){
     o.kind = "light"; o.pct = pct;
@@ -1729,7 +1736,7 @@ var GO = {
   qback: function(){ clearTimeout(qTimer); qAt = qAt === null ? QUESTIONS.length - 1 : Math.max(0, qAt - 1); renderToday(-1); },
   start: function(){
     if(started) return;
-    arrivePick(); flow.tier = tierNow(); started = true; accList = null; focus = null; saveDraft(); renderToday(1);
+    arrivePick(); flow.tier = tierNow(); flow.day = todayISO(); started = true; accList = null; focus = null; saveDraft(); renderToday(1);
   },
   warm: function(x){ flow.warm[x.it.key] = warmDone(x.it.key, x.wu) + 1; focus = x.it.key; restStart(WARM_REST, true); saveDraft(); renderToday("set"); },
   skipwarm: function(x){ flow.warm[x.it.key] = WARM_SKIP; focus = x.it.key; restClear(); saveDraft(); renderToday("set"); },
@@ -2078,7 +2085,7 @@ function saveSession(force){
     return {k:k, v:lifts[k].e1rm, d: pv ? Math.round((lifts[k].e1rm - pv) * 10) / 10 : null};
   });
   var prs = personalBests(lifts), before = weekHeavySets();
-  var rec = {id:"s"+Date.now(), date:todayISO(), tier:tier, score:rt.total, lifts:lifts, acc:acc, deload:isDeloadWeek()};
+  var rec = {id:"s"+Date.now(), date:workoutDay(), tier:tier, score:rt.total, lifts:lifts, acc:acc, deload:deloadNow()};
   S.sessions.push(rec);
   S.sessions.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
 

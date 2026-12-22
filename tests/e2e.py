@@ -1231,6 +1231,50 @@ def test_backup_bar_weight_is_number(app):
     app.view("bar"); p.wait_for_timeout(100)
     check(p.evaluate("window.hit") is None and p.input_value('[data-cfg="barKg"]') == "20", "백업의 바 무게가 HTML로 실행됨")
 
+# ───────────────────────── 운동 중 자정을 넘김 ─────────────────────────
+def at(app, when): app.page.clock.set_fixed_time(datetime.fromisoformat(when))
+
+def test_workout_survives_midnight_reload(app):
+    p = begin(app); at(app, "2026-10-07T23:50:00"); app.log_top("squat", 3); app.log_back("squat", 0, 3)
+    at(app, "2026-10-08T00:20:00"); app.reload(); app.log_back("squat", 1, 3)
+    at(app, "2026-10-08T00:40:00"); app.reload(); app.save(); ss = app.stored()["sessions"]
+    check(len(ss) == 1 and ss[0]["lifts"]["squat"]["backReps"] == [3, 3], f"자정 뒤 다시 열면 하던 운동이 사라짐: {ss}")
+    check(ss[0]["date"] == "2026-10-07", f"운동을 시작한 날짜로 저장되지 않음: {ss[0]['date']}")
+
+def test_workout_open_past_midnight_keeps_start_date(app):
+    p = begin(app); at(app, "2026-10-07T23:50:00"); app.log_top("squat", 3)
+    at(app, "2026-10-08T00:10:00"); app.save()
+    check(app.stored()["sessions"][0]["date"] == "2026-10-07", "앱을 켠 채 자정을 넘기면 다음 날 기록이 됨")
+
+def test_old_format_draft_survives_midnight(app):
+    ms = int(datetime(2026, 10, 7, 23, 50).timestamp() * 1000)
+    st = state(draft=old_draft(log={"squat": {"reps": 3, "rir": 2, "back": [3]}})); st["updatedAt"] = ms
+    p = app.open("2026-10-07", state()); p.evaluate("([k,v]) => localStorage.setItem(k, v)", [LS_KEY, json.dumps(st)])
+    at(app, "2026-10-08T00:20:00"); app.reload(); app.save(); ss = app.stored()["sessions"]
+    check(len(ss) == 1 and ss[0]["date"] == "2026-10-07", f"예전 형식 임시저장이 자정 뒤 사라짐: {ss}")
+
+def test_abandoned_draft_is_not_carried_over(app):
+    p = begin(app); at(app, "2026-10-07T20:00:00"); app.log_top("squat", 3)
+    at(app, "2026-10-08T07:00:00"); app.reload()
+    check(p.locator(".quest").count() == 1 and app.page.locator('[data-go="back"]').count() == 0, "전날 그만둔 운동이 다음 날 아침까지 이어짐")
+
+def test_unstarted_answers_reset_next_day(app):
+    p = app.open("2026-10-07", state()); at(app, "2026-10-07T23:50:00"); app.readiness(4)
+    at(app, "2026-10-08T00:10:00"); app.reload()
+    check(p.locator(".quest").count() == 1, "시작하지 않은 전날 답이 다음 날에 남음")
+
+def test_deload_workout_past_sunday_midnight(app):
+    p = begin(app, st=state(anchor="2026-09-07", deload_week="2026-10-05"))
+    at(app, "2026-10-11T23:30:00"); app.reload()                       # 수요일에 시작한 것은 버려지고 일요일 밤에 새로 시작
+    app.readiness(4)
+    for k in ["squat", "bench", "deadlift"]: app.pick(k, "strength" if k == "squat" else "")
+    app.start_workout(); app.log_top("squat", 3)
+    at(app, "2026-10-11T23:50:00"); app.reload(); n = p.inner_text(".head .r")
+    at(app, "2026-10-12T00:10:00"); app.reload(); m = p.inner_text(".head .r")
+    check("백오프" in n and n == m, f"일요일 자정을 넘기니 디로드 처방이 바뀜: {n} → {m}")
+    app.save(); r = app.stored()["sessions"][0]
+    check(r["date"] == "2026-10-11" and r["deload"] is True, f"디로드 주 운동으로 저장되지 않음: {r['date']} {r['deload']}")
+
 # ───────────────────────── 화면 개편 · 움직임 ─────────────────────────
 def test_tap_during_motion_works(app):
     app.motion()
