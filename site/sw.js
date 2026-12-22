@@ -2,7 +2,8 @@
    앱을 수정해 다시 배포할 때는 아래 VERSION 숫자를 올리세요. */
 const VERSION = "v18";
 const CACHE = "rx3-" + VERSION;
-const CORE = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon.png"];
+const CORE = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon.png",
+  "./fonts/LevelUp-Regular.woff2", "./fonts/LevelUp-Bold.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

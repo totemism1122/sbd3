@@ -2,7 +2,7 @@
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
-src = (ROOT / "prescription.html").read_text(encoding="utf-8")
+src = (ROOT / "prescription.html").read_text(encoding="utf-8").replace("site/fonts/", "./fonts/")
 i = src.index("</style>") + len("</style>")
 head_part, body_part = src[:i], src[i:]
 
@@ -10,8 +10,10 @@ HEAD_EXTRA = '''<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="피로도에 맞춰 스쿼트·벤치·데드리프트의 오늘 중량과 세트를 계산하는 자기조절 트레이닝 앱">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F1F3F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11141A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDF1F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1D36" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="./fonts/LevelUp-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/LevelUp-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">

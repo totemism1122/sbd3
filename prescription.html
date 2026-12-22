@@ -1,42 +1,36 @@
 <title>오늘의 3대 처방</title>
 <meta name="claude:search" content="피로도 설문 다섯 문항으로 오늘의 스쿼트·벤치프레스·데드리프트 무게와 세트를 계산하는 자기조절 근력 운동 앱입니다. 운동 중에는 세트를 기록하고 휴식 타이머를 쓰며, 기록 탭에서 달력과 주별 세트, 추정 1RM 추이를 봅니다. 파워리프팅 훈련 일지, 운동 처방기와 비슷합니다.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Oswald:wght@400;500;600&display=swap">
-
 <style>
+@font-face{font-family:LevelUp; font-weight:400; font-display:swap; src:url("site/fonts/LevelUp-Regular.woff2") format("woff2")}
+@font-face{font-family:LevelUp; font-weight:700; font-display:swap; src:url("site/fonts/LevelUp-Bold.woff2") format("woff2")}
 :root{
-  --bg:#F1F3F6; --surface:#FFFFFF; --surface-2:#E8EBF0; --line:#D4D9E1; --line-2:#B7BEC9;
-  --ink:#151920; --ink-2:#454D59; --ink-3:#6D7683;
-  --accent:#0B4EA2; --accent-on:#FFFFFF; --accent-soft:#DCE7F7;
-  --good:#1F7A44; --good-soft:#DBEEE2;
-  --warn:#B07A00; --warn-soft:#F6EBD1;
-  --crit:#C8102E; --crit-soft:#F7DDE1;
-  --neutral-soft:#E4E8EE;
-  --r:10px;
-  --f-disp:"Oswald","IBM Plex Sans KR",system-ui,sans-serif;
-  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",monospace;
+  --bg:#EDF1F7; --surface:#FFFFFF; --surface-2:#DAE2EE; --line:#DAE2EE; --line-2:#8A9AB5;
+  --ink:#14274A; --ink-2:#45587A; --ink-3:#566886;
+  --accent:#14274A; --accent-on:#FFFFFF; --accent-soft:#FFFFFF;
+  --good:#1F7A50; --good-soft:#CDE8DB; --warn:#8A5B00; --warn-soft:#F3E3BC; --crit:#B3203A; --crit-soft:#F5D3D9;
+  --neutral-soft:#FFFFFF; --bar:#8A9AB5; --shade:rgba(20,39,74,.45);
+  --tg:#CDE8DB; --tg-i:#14603C; --tn:#CFDDF5; --tn-i:#1C4A8F; --ta:#F3E3BC; --ta-i:#7A5200; --tr:#F5D3D9; --tr-i:#9E1B34;
+  --r:14px;
+  --f-body:LevelUp,system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --f-disp:var(--f-body); --f-mono:var(--f-body);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#11141A; --surface:#181C23; --surface-2:#202630; --line:#2B323C; --line-2:#3D4553;
-    --ink:#E9ECF1; --ink-2:#AEB7C3; --ink-3:#7C8593;
-    --accent:#4A8FE0; --accent-on:#0A0E13; --accent-soft:#1A2A40;
-    --good:#4FA97A; --good-soft:#15271E;
-    --warn:#C99A20; --warn-soft:#292211;
-    --crit:#E8607A; --crit-soft:#2D1620;
-    --neutral-soft:#232932;
+    --bg:#0F1D36; --surface:#182A4A; --surface-2:#243A60; --line:#243A60; --line-2:#8295B5;
+    --ink:#EFF3FA; --ink-2:#AFBDD5; --ink-3:#8295B5;
+    --accent:#EFF3FA; --accent-on:#0F1D36; --accent-soft:#182A4A;
+    --good:#6CC79A; --good-soft:#1D4A48; --warn:#E3B04B; --warn-soft:#55461F; --crit:#F08A9B; --crit-soft:#5C2C3A;
+    --neutral-soft:#182A4A; --bar:#8295B5; --shade:rgba(6,13,27,.6);
+    --tg:#1D4A48; --tg-i:#8FE0B8; --tn:#27477F; --tn-i:#B5CFFA; --ta:#55461F; --ta-i:#F0C76C; --tr:#5C2C3A; --tr-i:#F5A3B2;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#11141A; --surface:#181C23; --surface-2:#202630; --line:#2B323C; --line-2:#3D4553;
-  --ink:#E9ECF1; --ink-2:#AEB7C3; --ink-3:#7C8593;
-  --accent:#4A8FE0; --accent-on:#0A0E13; --accent-soft:#1A2A40;
-  --good:#4FA97A; --good-soft:#15271E;
-  --warn:#C99A20; --warn-soft:#292211;
-  --crit:#E8607A; --crit-soft:#2D1620;
-  --neutral-soft:#232932;
+    --bg:#0F1D36; --surface:#182A4A; --surface-2:#243A60; --line:#243A60; --line-2:#8295B5;
+    --ink:#EFF3FA; --ink-2:#AFBDD5; --ink-3:#8295B5;
+    --accent:#EFF3FA; --accent-on:#0F1D36; --accent-soft:#182A4A;
+    --good:#6CC79A; --good-soft:#1D4A48; --warn:#E3B04B; --warn-soft:#55461F; --crit:#F08A9B; --crit-soft:#5C2C3A;
+    --neutral-soft:#182A4A; --bar:#8295B5; --shade:rgba(6,13,27,.6);
+    --tg:#1D4A48; --tg-i:#8FE0B8; --tn:#27477F; --tn-i:#B5CFFA; --ta:#55461F; --ta-i:#F0C76C; --tr:#5C2C3A; --tr-i:#F5A3B2;
 }
 
 *{box-sizing:border-box}
@@ -498,12 +492,12 @@ var QUESTIONS = [
 var WEEK_TARGET = {squat:[4,6], bench:[5,8], deadlift:[3,4]};
 
 var PLATES = [
-  {kg:20,   c:"#0B4EA2", t:"#fff",    h:28},
-  {kg:15,   c:"#E0B10A", t:"#241c00", h:26},
-  {kg:10,   c:"#1F7A44", t:"#fff",    h:23},
-  {kg:5,    c:"#EFEFEF", t:"#222",    h:17},
-  {kg:2.5,  c:"#23262B", t:"#fff",    h:14},
-  {kg:1.25, c:"#9AA1AB", t:"#111",    h:11},
+  {kg:20,   c:"#2F6FD0", t:"#fff",    h:28},
+  {kg:15,   c:"#D9A92B", t:"#241c00", h:26},
+  {kg:10,   c:"#2E9A62", t:"#fff",    h:23},
+  {kg:5,    c:"#EFF3FA", t:"#222",    h:17},
+  {kg:2.5,  c:"#C8412F", t:"#fff",    h:14},
+  {kg:1.25, c:"#A9B4C6", t:"#111",    h:11},
   {kg:1,    c:"#B3BAC4", t:"#111",    h:10},
   {kg:0.75, c:"#C3C9D1", t:"#111",    h:9},
   {kg:0.5,  c:"#D2D7DD", t:"#111",    h:8},
@@ -2257,10 +2251,10 @@ function sparkline(lift){
   pts.forEach(function(p,i){
     svg += '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.v).toFixed(1)+'" r="'+(i===pts.length-1?4.5:3)+'" fill="'+(p.dl ? 'var(--surface)' : 'var(--accent)')+'" stroke="'+(p.dl ? 'var(--accent)' : 'var(--surface)')+'" stroke-width="2"/>';
   });
-  svg += '<text x="'+(PL-8)+'" y="'+(y(first.v)+4).toFixed(1)+'" text-anchor="end" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="13">'+first.v+'</text>'+
-    '<text x="'+(W-PR+8)+'" y="'+(y(last.v)+4).toFixed(1)+'" fill="var(--ink-2)" font-family="IBM Plex Mono, monospace" font-size="13">'+last.v+'</text>'+
-    '<text x="'+PL+'" y="'+(H-3)+'" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+first.d.slice(5)+'</text>'+
-    '<text x="'+(W-PR)+'" y="'+(H-3)+'" text-anchor="end" fill="var(--ink-3)" font-family="IBM Plex Mono, monospace" font-size="11">'+last.d.slice(5)+'</text></svg>';
+  svg += '<text x="'+(PL-8)+'" y="'+(y(first.v)+4).toFixed(1)+'" text-anchor="end" fill="var(--ink-2)" font-size="13">'+first.v+'</text>'+
+    '<text x="'+(W-PR+8)+'" y="'+(y(last.v)+4).toFixed(1)+'" fill="var(--ink-2)" font-size="13">'+last.v+'</text>'+
+    '<text x="'+PL+'" y="'+(H-3)+'" fill="var(--ink-3)" font-size="11">'+first.d.slice(5)+'</text>'+
+    '<text x="'+(W-PR)+'" y="'+(H-3)+'" text-anchor="end" fill="var(--ink-3)" font-size="11">'+last.d.slice(5)+'</text></svg>';
   return '<div class="spark" data-pts=\''+JSON.stringify(pts)+'\'><div class="spark-head"><b>'+name+'</b>'+
     '<span>'+(diff>=0?"+":"")+diff+' kg · '+pts.length+'회</span></div>'+svg+histHTML(lift)+'</div>';
 }

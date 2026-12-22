@@ -867,6 +867,28 @@ def test_history_row_fits_phone(app):
     check(w[0] <= w[1], f"긴 기록 줄이 넘침: {w}")
     check("10·10·10·10" in d.locator(".hrow").inner_text(), "세트 글이 잘림")
 
+# ───────────────────────── 화면 개편 · 폰트 ─────────────────────────
+FONTS = pathlib.Path(__file__).resolve().parent.parent / "site" / "fonts"
+
+def test_font_loads_and_covers_app_text(app):
+    p = app.open("2026-10-07", state())
+    r = p.evaluate("""async () => {
+      const fs = await Promise.all(["400","700"].map(w => document.fonts.load(w + " 20px LevelUp", "가")));
+      const cv = document.createElement("canvas").getContext("2d"), miss = [];
+      const text = [...new Set(document.documentElement.innerHTML)].filter(c => c > " ");
+      for (const c of text) {          // 폰트에 없으면 대체 글꼴(폭이 다른 두 글꼴)에 따라 폭이 달라짐
+        const w = f => { cv.font = "40px LevelUp, " + f; return cv.measureText(c).width; };
+        if (w("monospace") !== w("serif") && w("monospace") !== w("sans-serif")) miss.push(c);
+      }
+      return [fs.map(f => f.length), miss];
+    }""")
+    check(r[0] == [1, 1], f"레벨업 폰트를 불러오지 못함: {r[0]}")
+    check(r[1] == [], f"폰트에 없는 글자: {r[1]}")
+
+def test_font_files_small(app):
+    size = sum(f.stat().st_size for f in FONTS.glob("*.woff2"))
+    check(0 < size <= 500 * 1024 and (FONTS / "OFL.txt").exists(), f"폰트 용량·라이선스 확인: {size}")
+
 def run_split(names, jobs):
     """테스트끼리는 브라우저 문맥이 따로라 서로 영향이 없음 → 묶음마다 이 파일을 따로 실행"""
     procs = [subprocess.Popen([sys.executable, __file__, "-only", ",".join(names[i::jobs])], stdout=subprocess.PIPE, text=True) for i in range(jobs)]
